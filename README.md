@@ -1,6 +1,17 @@
-# GNOT · 交易工作台 V3.3
+# GNOT · 双标的交易工作台 V4.0
 
-[线上工作台](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#workspace)
+[工作台](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#workspace) · [操作手册](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#playbook) · [原有记录](https://blackrimmedlol-code.github.io/gnot-soxl-trading/legacy.html#journal)
+
+- SOXX、GLD 按上月末各自日线 EMA200 独立判断，目标分别为 50%、30% 或零。每月首个交易日开盘调整。SOXX 主动仓独立核对前低收复、EMA200 及日线 ATR14，最多一笔，仓位上限 10%、初始毛风险预算 1%。按入场时的三倍 ATR 向上取整至美分跟踪，不自动更新距离。剩余资金为现金。
+- 首页仅按手动数据做研究测算，形态、理论数量和实际登记独立。无实时行情、下单、同步账户、开仓授权或旧版回撤状态迁移。原纪律中的已有暂停需另行复核。主动仓高点手动录入，以券商委托为准。
+- V4 日志使用独立本机键 gnot-duo-v4。JSON 可恢复，CSV 可读。保留上一版本机数据。备份、清除浏览器数据及更换设备时，V3 和 V4 分别操作。
+- V4 使用 dist/duo.js、dist/duo-ui.js 和 dist/duo.css。旧版首页在 dist/legacy.html，原始逻辑、存储键及 v1.1 规则不变。检查、测试和部署命令见下。
+
+---
+
+## 旧版档案 · 交易工作台 V3.3
+
+[线上工作台](https://blackrimmedlol-code.github.io/gnot-soxl-trading/legacy.html#workspace)
 
 固定战场 **SOXL / GDXU / BITX**。按2026-10-18 v1.1纪律计算结构/ATR止损、+2R全额止盈、参考股数和可执行股数，同时保留真实成交、日志、表现、完整备份。小时趋势可读取原策略台的已发布快照；30分钟突破、报价与账户资料仍需独立核对，不自动下单。
 
