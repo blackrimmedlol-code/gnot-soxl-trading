@@ -83,3 +83,23 @@ body,.dark{background:white;color:#122640}
 .notes{display:block}.notes article{margin:10px 0}
 main{width:100%}p{font-size:12px}.bar{display:none}
 }
+#today h2{font-size:clamp(24px,4vw,32px);margin:8px 0}
+#today{background:linear-gradient(110deg,#10213e,#204785);margin-bottom:16px}
+#next{font-size:13px;color:#c4d9fa;margin-top:8px}
+#assets,#allocation,#protect{margin-bottom:16px}
+#assets .row,#allocation .row{flex-wrap:wrap}
+#assets b,#allocation b{display:block;font-size:20px}
+#assets .bar{margin:14px 0 6px}
+#quotes svg,#curve svg{width:100%;height:96px;display:block;margin:12px 0}
+#curve svg{height:170px}
+#quotes .card{padding:20px}
+#quotes h2{letter-spacing:.02em}
+#quotes p{margin:6px 0}
+#feed{font-size:13px;flex:1}
+#sync{flex-shrink:0}
+summary{cursor:pointer;font-weight:700;padding:16px 0;color:var(--blue)}
+#protect input{display:inline;width:auto;min-height:0;margin-right:8px}
+#protect label{padding:6px}
+#snap button{margin:14px 0}
+#today a{color:#d5e5ff}
+@media(max-width:670px){#quotes{grid-template-columns:1fr}#assets .row>div{width:46%}#assets b{font-size:17px}.title{margin:14px 0}.title h1{font-size:23px}nav a{font-size:12px}#snap .grid{grid-template-columns:1fr}}

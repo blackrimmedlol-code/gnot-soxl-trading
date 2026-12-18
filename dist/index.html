@@ -5,15 +5,20 @@
 <meta name="theme-color" content="#10213d"><title>GNOT · SOXX / GLD 交易工作台</title>
 <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./duo.css">
 </head><body>
-<header><div class="head"><a class="brand" href="#workspace"><img alt="" src="./icon.svg">GNOT <small>04</small></a>
-<nav><a href="#workspace">交易工作台</a><a href="#monthly">月度底仓</a><a href="#journal">成交与复盘</a><a href="#playbook">操作手册</a></nav>
+<header><div class="head"><a class="brand" href="#workspace"><img alt="" src="./icon.svg">GNOT <small>05</small></a>
+<nav><a href="#workspace">今日工作台</a><a href="#monthly">持仓管理</a><a href="#journal">交易复盘</a><a href="#playbook">交易系统</a></nav>
 <a class="old" href="./legacy.html#journal">旧版档案 ↗</a></div></header>
 <main>
 <noscript>请启用 JavaScript 后使用计算器和本机日志。</noscript>
 <p id="alert" hidden role="alert"></p>
 <section id="workspace">
 <div class="title"><div><small>01　/　SOXX　·　GLD</small><h1>交易工作台</h1></div><div id="clock">美东时间</div></div>
-<div class="split">
+<div class="card dark" id="today"><small>今日核对　/　收盘数据</small><h2 id="action">等待数据核对</h2><div id="why"></div><div id="next"></div></div>
+<div id="assets" class="card"></div>
+<div id="quotes" class="grid"></div>
+<div class="row"><p id="feed">正在读取日线…</p><button class="light" id="sync">更新行情</button></div>
+<div class="card" id="protect" hidden></div>
+<details id="tools"><summary>手动核对与订单测算</summary><div class="split">
 <div class="card"><div class="row"><h2>SOXX 主动仓</h2><span class="badge">手动行情</span></div>
 <p>收盘核对形态，下一交易日开盘再核价。仅测算一笔，不动底仓。</p>
 <form id="trade" autocomplete="off">
@@ -38,7 +43,7 @@
 <div class="line">理论整股数<strong id="qty">—</strong></div>
 <div class="line">计划毛风险<strong id="risk">—</strong></div>
 <p id="limits"></p>
-<a class="button" href="#journal" id="carry">成交后带入日志 →</a>
+<button id="copy" class="light" type="button">复制测算参数</button><a class="button" href="#journal" id="carry">成交后带入日志 →</a>
 </div>
 <div class="card">
 <h2>下单前核对</h2>
@@ -46,10 +51,10 @@
 <p>只显示测算，不签发开仓许可。核对最新报价、旧仓、现金、账户回撤及暂停状态。任何一项未知，暂不开新仓。</p>
 <a href="#playbook">查看完整操作手册 →</a>
 </div></div></div>
-</section>
+</details></section>
 <section id="monthly" hidden>
 <div class="title"><div><small>02　/　MONTHLY</small><h1>月度底仓</h1></div><span class="badge">独立判断 · 多余留现金</span></div>
-<div class="card"><h2>每月首个交易日开盘调整</h2>
+<div class="card" id="allocation"></div><div class="card"><h2>每月首个交易日开盘调整</h2>
 <p>取上月最后一个交易日的日线收盘价及 EMA200。站上均线才配置，等于或低于均线留现金。股数按开盘参考价估算。先卖再买，不挪用主动仓，不融资。</p>
 <form id="core" autocomplete="off"><div class="grid">
 <label>月末交易日 · 美东<input name="day" type="date"></label>
@@ -75,12 +80,14 @@
 <div class="card"><h2>本机数据</h2>
 <p>只在当前浏览器保存。新旧两套账本分别备份。实际成交记录不代表事前核对通过。手动高点仅供估算，以券商的实际跟踪价为准。</p>
 <button id="undo" class="light">撤回最近一条</button>
-<label>从 V4 JSON 恢复<input type="file" accept=".json" id="restore"></label>
+<label>从 V4 / V5 JSON 恢复<input type="file" accept=".json" id="restore"></label>
 <a href="./legacy.html#data">旧版数据与备份 ↗</a></div></div></div>
+<div class="card history"><h2>账户收盘复盘</h2><p>填写每个交易日的总净值。按当日收盘后出入金调整，缺日时曲线仅作区间观察。蓝线为账户，金色为 50/30 趋势底仓，灰色为 60/30 趋势底仓。</p>
+<form id="snap"><div class="grid"><label>美东交易日<input type="date" name="date" required></label><label>收盘净值（含出入金）<input name="nav" required></label><label>净入金（出金为负）<input type="number" step="any" name="flow" value="0" required></label><label>本日执行<select name="review"><option>未评价</option><option>守纪</option><option>偏离</option></select></label></div><button>保存收盘复盘</button></form><div id="curve"></div></div>
 <div class="card history"><div class="row"><h2>本机流水</h2><button class="light" id="csv">导出 CSV ↓</button></div><div id="history"></div></div>
 </section>
 <section id="playbook" hidden>
-<div class="title"><div><small>04　/　PLAYBOOK　·　V4.0 试行</small><h1>SOXX 与 GLD 操作手册</h1></div><button id="print">打印 / 存为 PDF</button></div>
+<div class="title"><div><small>04　/　PLAYBOOK　·　V5.0 试行</small><h1>SOXX 与 GLD 操作手册</h1></div><button id="print">打印 / 存为 PDF</button></div>
 <div class="card dark"><div class="row"><h2>只做多 · 不融资 · 主动仓最多一笔</h2></div>
 <div class="bar"><span></span><span></span><span></span><span></span></div>
 <div class="legend">SOXX 底仓 50%　 /　 GLD 底仓 30%　 /　 SOXX 主动仓 ≤10%　 /　 其余现金</div>
@@ -102,5 +109,5 @@
 <p>主动仓共 100 笔，胜率 53%，最长连亏 8 笔。相同最高目标权重的 60 / 30 趋势底仓年化更高，无法据此认定主动交易有独立超额收益。两只基金都可能下跌，GLD 不保本。</p>
 <p>2013-01-02 至 2026-12-17，Yahoo Finance 日线历史快照。美东常规时段，按开高低收模拟，跳空按开盘价，分红复权，整股下单，余款无息，单边摩擦 0.05%。期末按收盘平仓。不计额外滑点、税费、临时停市和旧版暂停规则。历史结果不保证未来表现。</p></div>
 </section>
-<footer><span>GNOT　/　V4.0　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
+<footer><span>GNOT　/　V5.0　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
 </main><script type="module" src="./duo-ui.js"></script></body></html>
