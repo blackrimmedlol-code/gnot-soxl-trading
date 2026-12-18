@@ -19,8 +19,8 @@
 <div class="row"><p id="feed">正在读取日线…</p><button class="light" id="sync">更新行情</button></div>
 <div class="card" id="protect" hidden></div>
 <details id="tools"><summary>手动核对与订单测算</summary><div class="split">
-<div class="card"><div class="row"><h2>SOXL 主动仓</h2><span class="badge">方案 E</span></div>
-<p>SOXX 收盘核对形态，SOXL 执行，下一交易日开盘再核价。不融资，最多一笔。SOXL 为每日三倍杠杆，隔夜跳空可能超过 1% 预算。</p>
+<div class="card"><div class="row"><h2>SOXL 主动仓</h2><span class="badge">净值上限 20% · 风险 2%</span></div>
+<p>SOXX 收盘核对形态，SOXL 执行，下一交易日开盘再核价。不融资，最多一笔。SOXL 为每日三倍杠杆，隔夜跳空可能超过 2% 预算。</p>
 <form id="trade" autocomplete="off">
 <div class="grid">
 <label>当前净值 · USD<input name="equity" placeholder="填写实值"></label>
@@ -87,27 +87,27 @@
 <div class="card history"><div class="row"><h2>本机流水</h2><button class="light" id="csv">导出 CSV ↓</button></div><div id="history"></div></div>
 </section>
 <section id="playbook" hidden>
-<div class="title"><div><small>04　/　PLAYBOOK　·　V5.1 试行</small><h1>方案 E · SOXX / GLD / SOXL</h1></div><button id="print">打印 / 存为 PDF</button></div>
+<div class="title"><div><small>04　/　PLAYBOOK　·　V5.2 试行</small><h1>激进版 · SOXX / GLD / SOXL</h1></div><button id="print">打印 / 存为 PDF</button></div>
 <div class="card dark"><div class="row"><h2>只做多 · 不融资 · 主动仓最多一笔</h2></div>
-<div class="bar"><span></span><span></span><span></span><span></span></div>
-<div class="legend">SOXX 底仓 50%　 /　 GLD 底仓 30%　 /　 SOXL 主动仓 ≤10%　 /　 其余现金</div>
-<p>百分比按入场或调仓当时净值测算。仓位会随市价漂移。下列为研究方案，不接管旧仓或旧订单。</p></div>
+<div class="bar"><span></span><span></span><span style="flex:2"></span></div>
+<div class="legend">SOXX 底仓 50%　 /　 GLD 底仓 30%　 /　 SOXL 主动仓 ≤20%　 /　 其余现金</div>
+<p>百分比按入场或调仓当时净值测算。单笔毛风险预算为净值 2%，用现金支付，不额外加仓。仓位会随市价漂移。下列为研究方案，不接管旧仓或旧订单。</p></div>
 <article class="card history"><h2>止损严格执行，止盈自主决定</h2><p>成交立即挂保护单，初始距离固定。允许自主部分或全部止盈，也可收紧保护。先核对券商实际触发价，不能下移或扩大距离。不要让多个卖单重复覆盖同一批股票。部分成交后立即确认余股保护有效。</p><p>在交易复盘先更新挂单后最高价，再记录已经上移的保护价。参考值取最高价减原距离与手动保护价中的较高者。网站不修改券商订单，实际触发以券商为准。所有卖出按实际成交登记并选择原因，初始 R 保持不变。</p></article><div class="grid notes">
 <article class="card"><small>01　每月一次</small><h2>底仓只看月末</h2><p>比较上月最后交易日的收盘价与各自日线 EMA200。严格高于则次月首个交易日开盘调回目标，否则该底仓清零。两只都不合格就保留现金，不把空缺转给另一只。月内不改底仓。</p></article>
 <article class="card"><small>02　每次收盘后</small><h2>SOXX 发出信号，SOXL 执行</h2><p>当日最低价 ≤ 昨日最低价，且收盘价同时严格高于昨日最低价和当日 EMA200。满足三项才关注下一交易日开盘。错过就等新信号。主动信号独立于月初底仓状态。持仓期间不重复买入，不摊低成本。</p></article>
-<article class="card"><small>03　开盘核价</small><h2>用风险反推股数</h2><p>先处理底仓。D 为信号日 SOXL 的 2.5 倍日线 ATR(14)，向上取整至美分。参考整股数取三个额度的最小值后向下取整。</p><ol><li>净值 10% ÷ 含费买价</li><li>净值 1% ÷ D</li><li>可用现金 ÷ 含费买价</li></ol><p>含费买价按参考价 × 1.0005 估算。若不足一股、报价未核实、旧融资未清或有其他风险未查明，放弃新增。</p></article>
+<article class="card"><small>03　开盘核价</small><h2>用风险反推股数</h2><p>先处理底仓。D 为信号日 SOXL 的 2.5 倍日线 ATR(14)，向上取整至美分。参考整股数取三个额度的最小值后向下取整。</p><ol><li>净值 20% ÷ 含费买价</li><li>净值 2% ÷ D</li><li>可用现金 ÷ 含费买价</li></ol><p>含费买价按参考价 × 1.0005 估算。若不足一股、报价未核实、旧融资未清或有其他风险未查明，放弃新增。</p></article>
 <article class="card"><small>04　成交后立即做</small><h2>固定距离，让价格上移</h2><p>只为 SOXL 实际成交股数设卖出跟踪止损市价单，选择金额 D。检查适用时段、有效期和订单状态。常规时段内按挂单后最高价减 D 跟踪。成交即挂单时，初始触发价约等于买价减 D。</p><p>不挂固定止盈，不强制 +1R 保本，可自主收紧保护，不放宽距离。触发后核对是否全部成交，部分成交核对剩余股数。日线跌破均线不单独平主动仓。跳空和滑点可能超出预算。</p></article>
 <article class="card"><small>05　每日复核</small><h2>核对订单，记录结果</h2><p>逐只核对 SOXX、GLD 和 SOXL 的持仓。检查保护单未到期、未被取消且股数正确。先处理异常，再考虑新增。止损当天不重开，收盘重新评估，最早下一交易日开盘再进。亏损后不翻倍。</p><p>初始 1R = 实际股数 × D。记录成交及费用，按净损益 ÷ 初始 1R 复盘。每月对照不做主动交易的底仓，检查额外风险是否值得。</p></article>
 <article class="card"><small>06　适用范围</small><h2>旧仓与新规则分开</h2><p>新页面使用收盘快照及手动记账，不同步旧版小时行情、净值和暂停状态。旧版纪律与记录仍可在档案页查看。若原账户仍有暂停限制，先按原规则复核。不要直接把旧仓套入新系统。</p><p><a href="https://www.futuhk.com/hans/support/topic2_1536" target="_blank" rel="noopener">跟踪止损市价单 ↗</a>　<a href="https://www.futuhk.com/hans/support/topic2_2091" target="_blank" rel="noopener">全时段订单区别 ↗</a></p></article>
 </div>
-<div class="card history"><h2>方案 E 的历史表现与边界</h2>
+<div class="card history"><h2>激进版 的历史表现与边界</h2>
 <div class="scroll"><table><thead><tr><th>历史模拟</th><th>年化</th><th>最大收盘回撤</th></tr></thead><tbody>
 <tr><td>仅 50 / 30 趋势底仓</td><td>11.46%</td><td>−21.21%</td></tr>
 <tr><td>趋势底仓 + 原 SOXX 主动仓</td><td>12.98%</td><td>−23.10%</td></tr>
-<tr><td>方案 E · SOXL 自动跟踪</td><td>14.01%</td><td>−23.12%</td></tr><tr><td>仅 60 / 30 趋势底仓</td><td>13.38%</td><td>−24.84%</td></tr>
+<tr><td>旧版 SOXL · 10% 仓位上限，1% 风险</td><td>14.01%</td><td>−23.12%</td></tr><tr><td>激进版 SOXL · 20% 仓位上限，2% 风险</td><td>16.50%</td><td>−25.01%</td></tr><tr><td>仅 60 / 30 趋势底仓</td><td>13.38%</td><td>−24.84%</td></tr>
 <tr><td>每月固定 50 / 30，无均线过滤</td><td>16.05%</td><td>−27.46%</td></tr></tbody></table></div>
-<p>方案 E 共 145 笔，胜率 53.1%，最长连亏 6 笔。最差单笔约占净值 1.29%。参数在样本内筛选，2022 年起算落后原版。未模拟自主止盈或手动上移。SOXL 每日三倍杠杆，跨日收益受路径影响。</p>
+<p>激进版 共 145 笔，胜率 53.1%，最长连亏 6 笔。最差单笔约占净值 2.57%。参数在样本内筛选，2022 年起算年化 12.60%，略低于旧版的 12.67%。现金不足时减少底仓买入。未模拟自主止盈或手动上移。SOXL 每日三倍杠杆，跨日收益受路径影响。</p>
 <p>2013-01-02 至 2026-12-17，Yahoo Finance 日线历史快照。美东常规时段，按开高低收模拟，跳空按开盘价，分红复权，整股下单，余款无息，单边摩擦 0.05%。期末按收盘平仓。不计额外滑点、税费、临时停市和旧版暂停规则。历史结果不保证未来表现。</p></div>
 </section>
-<footer><span>GNOT　/　V5.1　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
+<footer><span>GNOT　/　V5.2　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
 </main><script type="module" src="./duo-ui.js"></script></body></html>

@@ -219,7 +219,7 @@ async function sync(){
  if(!manual)for(const [k,v] of Object.entries({day:last,prior:d.SOXX.at(-2).low,low:a.low,close:a.close,ema:a.ema,atr:d.SOXL.at(-1).atr}))field('trade',k).value=v;
  $('quotes').innerHTML=['SOXX','GLD','SOXL'].map((k,i)=>{
  const arr=d[k],x=arr.at(-1),m=arr.findLast(t=>nextTradingDay(t.day)?.slice(0,7)!==t.day.slice(0,7));
- if(i===2)return '<article class="card" style="grid-column:1/-1"><div class="row"><h2>SOXL　'+usd(x.close)+'</h2><span class="badge">主动仓 · 每日 3×</span></div><p>日线 ATR '+usd(x.atr)+'　初始跟踪金额 '+usd(distance(x.atr,2.5))+'　仅供新仓</p><b>仓位上限 10% · 风险预算 1% · 自主止盈</b></article>';
+ if(i===2)return '<article class="card" style="grid-column:1/-1"><div class="row"><h2>SOXL　'+usd(x.close)+'</h2><span class="badge">主动仓 · 每日 3×</span></div><p>日线 ATR '+usd(x.atr)+'　初始跟踪金额 '+usd(distance(x.atr,2.5))+'　仅供新仓</p><b>净值仓位上限 20% · 风险预算 2% · 自主止盈</b></article>';
  if(!m)throw Error();
  for(const [name,v] of Object.entries({day:m.day,['f'+i+'0']:m.close,['f'+i+'1']:m.ema}))if(!val('core',name))field('core',name).value=v;
  return '<article class="card"><div class="row"><h2>'+k+'　'+usd(x.close)+'</h2><span class="badge">距均线 '+pct(x.close/x.ema-1)+'</span></div>'+chart(['close','ema'].map(f=>arr.slice(-63).map(v=>v[f])))+'<p>蓝线收盘 · 金线 EMA200 '+usd(x.ema)+'　ATR '+usd(x.atr)+'</p><b>'+m.day+' 月末目标 '+(m.close>m.ema?(i?30:50):0)+'%</b></article>';

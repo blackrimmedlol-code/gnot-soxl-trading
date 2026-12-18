@@ -12,15 +12,15 @@ export function distance(atr,multiple=3){
   const d=cents(multiple*atr);
   need(d>0,'跟踪金额过小');return d;
 }
-export function sizing({equity,cash,price,atr},multiple=3){
+export function sizing({equity,cash,price,atr},multiple=3,weight=.10,budget=.01){
   need(positive(price)&&positive(equity)&&Number.isFinite(cash)&&cash>=0&&cash<=equity,'请核对净值、无融资可用现金及参考价');
   const gap=distance(atr,multiple);
   need(gap<price,'跟踪距离不应达到或超过买价');
-  const caps=[equity*.1/(price*1.0005),equity*.01/gap,cash/(price*1.0005)].map(x=>Math.floor(x+1e-10));
+  const caps=[equity*weight/(price*1.0005),equity*budget/gap,cash/(price*1.0005)].map(x=>Math.floor(x+1e-10));
   const qty=Math.min(...caps);
   return {gap,qty,stop:price-gap,risk:qty*gap,caps};
 }
-export const leverSize=o=>sizing(o,2.5);
+export const leverSize=o=>sizing(o,2.5,.20,.02);
 export const trigger=p=>Math.max(p.floor||0,p.high-p.gap);
 export function signal(o,now=new Date().toISOString()){
   const c=marketClock(now),last=latestCloseDay(now);
