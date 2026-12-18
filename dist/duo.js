@@ -2,24 +2,26 @@
 import {marketClock,marketDay,nextTradingDay} from './market.js';
 import {latestCloseDay} from './risk.js';
 export const KEY='gnot-duo-v4';
-export const books=['SOXX 主动','SOXX 底仓','GLD 底仓'];
+export const books=['旧 SOXX 主动','SOXX 底仓','GLD 底仓','SOXL 主动'];
 export const positive=x=>Number.isFinite(x)&&x>0&&x<=1e10;
 const quantity=x=>Number.isSafeInteger(x)&&x>=0&&x<=1e9;
 const need=(ok,msg)=>{if(!ok)throw Error(msg)};
 const cents=x=>Math.ceil(x*100-1e-8)/100;
-export function distance(atr){
+export function distance(atr,multiple=3){
   need(positive(atr),'请填写上一完整交易日的 ATR(14)');
-  const d=cents(3*atr);
+  const d=cents(multiple*atr);
   need(d>0,'跟踪金额过小');return d;
 }
-export function sizing({equity,cash,price,atr}){
+export function sizing({equity,cash,price,atr},multiple=3){
   need(positive(price)&&positive(equity)&&Number.isFinite(cash)&&cash>=0&&cash<=equity,'请核对净值、无融资可用现金及参考价');
-  const gap=distance(atr);
+  const gap=distance(atr,multiple);
   need(gap<price,'跟踪距离不应达到或超过买价');
   const caps=[equity*.1/(price*1.0005),equity*.01/gap,cash/(price*1.0005)].map(x=>Math.floor(x+1e-10));
   const qty=Math.min(...caps);
   return {gap,qty,stop:price-gap,risk:qty*gap,caps};
 }
+export const leverSize=o=>sizing(o,2.5);
+export const trigger=p=>Math.max(p.floor||0,p.high-p.gap);
 export function signal(o,now=new Date().toISOString()){
   const c=marketClock(now),last=latestCloseDay(now);
   if(!c.valid||!last||o.day!==last||!nextTradingDay(last))return '等待最近已收盘日线，或已超出交易日历';
@@ -43,19 +45,22 @@ export function replay(db,now=Date.now()){
   const rows=[];let last=0;
   for(const e of db.events){
     const {book,side,qty,price,fee,at,atr,note}=e||{},ts=Date.parse(at);
-    need(Number.isInteger(book)&&books[book]&&['buy','sell','peak'].includes(side),'标的或方向无效');
+    need(Number.isInteger(book)&&books[book]&&['buy','sell','peak','raise'].includes(side),'标的或方向无效');
     need(typeof at==='string'&&ts>=last&&ts<=now,'请按时间顺序记录，时间不能晚于现在');last=ts;
     need(typeof note==='string'&&note.length<=300&&positive(price),'请核对价格或备注');
     const p=positions[book];
-    if(side==='peak'){
-      need(!book&&p.qty>0&&price>=p.high,'仅能上调持有中主动仓的跟踪高点');
+    if(side==='raise'){
+      need(book===3&&p.qty>0&&price>trigger(p)+1e-8&&price<p.high,'新保护价须高于当前参考止损且低于已录高点，请先更新高点');
+      p.floor=price;
+    }else if(side==='peak'){
+      need((book===3||!book)&&p.qty>0&&price>=p.high,'仅能上调持有中主动仓的跟踪高点');
       p.high=price;
     }else{
       need(quantity(qty)&&qty>0&&Number.isFinite(fee)&&fee>=0&&fee<=1e8,'请核对整股数及费用');
       if(side==='buy'){
-        if(!book){
-          need(!p.qty,'主动仓只记录一笔，分次成交请合并为同一笔均价');
-          p.gap=distance(atr);need(price>p.gap,'请核对成交价与 ATR');
+        if(!book||book===3){
+          need(!positions[0].qty&&!positions[3].qty,'主动仓只记录一笔，分次成交请合并为同一笔均价');
+          p.floor=0;p.gap=distance(atr,book===3?2.5:3);need(price>p.gap,'请核对成交价与 ATR');
           p.risk=qty*p.gap;p.high=price;p.net=0;
         }
         p.basis+=price*qty+fee;p.qty+=qty;
@@ -63,10 +68,10 @@ export function replay(db,now=Date.now()){
         need(qty<=p.qty,'卖出超过本账本剩余股数，请先补录期初持仓');
         const cost=p.basis*qty/p.qty;
         p.net+=qty*price-fee-cost;p.qty-=qty;p.basis-=cost;
-        if(!p.qty){p.basis=0;if(!book)p.results.push({net:p.net,r:p.net/p.risk})}
+        if(!p.qty){p.basis=0;if(!book||book===3)p.results.push({net:p.net,r:p.net/p.risk})}
       }
     }
-    rows.push({...e,left:p.qty,net:p.net,gap:p.gap,risk:p.risk});
+    rows.push({...e,protectedAt:p.qty&&p.gap?trigger(p):null,left:p.qty,net:p.net,gap:p.gap,risk:p.risk});
   }
   return {positions,rows};
 }

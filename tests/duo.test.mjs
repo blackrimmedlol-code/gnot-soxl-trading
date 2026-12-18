@@ -35,7 +35,7 @@ const sell={...b,side:'sell',price:106,qty:5};
 test('底仓与主动仓隔离，跟踪高点不能下移，部分卖出保留初始 R，费用计入损益',()=>{
  const events=[b,{...b,book:1},{...b,book:2},{...b,side:'peak',price:108},sell];
  const {positions:p}=replay(db(events),Date.parse(now));
- assert.deepEqual(p.map(z=>z.qty),[5,10,10]);assert.equal(p[0].high-p[0].gap,102);
+ assert.deepEqual(p.map(z=>z.qty),[5,10,10,0]);assert.equal(p[0].high-p[0].gap,102);
  assert.equal(p[0].risk,60);assert.equal(p[0].results.length,0);
  assert.throws(()=>replay(db([...events,{...b,side:'peak',price:107}]),Date.parse(now)));
  const z=replay(db([...events,sell]),Date.parse(now)).positions[0];

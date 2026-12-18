@@ -1,3 +1,7 @@
+# GNOT V5.1 · 方案 E
+
+SOXX 判断前低收复及 EMA200，SOXL 使用自身日线 ATR14 × 2.5，向上取到美分。主动仓市值上限 10%，初始毛风险预算 1%。SOXX 和 GLD 底仓规则不变。允许自主止盈和记录上移的保护价，券商订单须自行核对。旧 book 0 保留原规则，新增 book 3 独立记录。收盘数据由 scripts/quotes.py 生成，手动输入请核对代码和日期。下文为历史版本。
+
 # GNOT · 双标的交易工作台 V4.0
 
 [工作台](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#workspace) · [操作手册](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#playbook) · [原有记录](https://blackrimmedlol-code.github.io/gnot-soxl-trading/legacy.html#journal)

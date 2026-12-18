@@ -19,4 +19,4 @@ def get(symbol):
   except Exception as e:print(symbol,str(e))
  return []
 if __name__=='__main__':
- pathlib.Path('dist/daily.json').write_text(json.dumps({s:get(s) for s in ('SOXX','GLD')}))
+ pathlib.Path('dist/daily.json').write_text(json.dumps({s:get(s) for s in ('SOXX','GLD','SOXL')}))

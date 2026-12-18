@@ -103,3 +103,4 @@ summary{cursor:pointer;font-weight:700;padding:16px 0;color:var(--blue)}
 #snap button{margin:14px 0}
 #today a{color:#d5e5ff}
 @media(max-width:670px){#quotes{grid-template-columns:1fr}#assets .row>div{width:46%}#assets b{font-size:17px}.title{margin:14px 0}.title h1{font-size:23px}nav a{font-size:12px}#snap .grid{grid-template-columns:1fr}}
+@media(min-width:801px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}} .tiles .card{overflow-wrap:anywhere}.bar span:nth-child(4){flex:1;background:#a58aae}
