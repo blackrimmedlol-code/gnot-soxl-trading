@@ -2,30 +2,28 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10213d"><title>GNOT V7.2 · 账户与持仓</title>
+<meta name="theme-color" content="#10213d"><title>GNOT V7.3 · 账户与持仓</title>
 <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./duo.css">
 </head><body>
-<header><div class="head"><a class="brand" href="#workspace"><img alt="" src="./icon.svg">GNOT <small>7.2</small></a>
-<nav><a href="#workspace">今日</a><a href="#monthly">持仓</a><a href="#journal">复盘</a><a href="#playbook">纪律</a><a href="#lab">研究</a></nav>
-<a class="old" href="./legacy.html#journal">旧版档案 ↗</a></div></header>
+<header><div class="head"><a class="brand" href="#workspace"><img alt="" src="./icon.svg">GNOT <small>7.3</small></a>
+<nav><a href="#workspace">今日</a><a href="#monthly">调仓</a><a href="#journal">记录</a><a href="#playbook">纪律</a><a href="#lab">研究</a></nav>
+<div id="clock">美东时间</div></div></header>
 <main>
 <noscript>请启用 JavaScript 后使用计算器和本机日志。</noscript>
 <p id="alert" hidden role="alert"></p>
 <section id="workspace">
-<div class="title"><div><small>01　/　PORTFOLIO</small><h1>账户总览</h1></div><div id="clock">美东时间</div></div>
 <div class="card dark" id="assets">
-<div class="row"><small>账户快照　·　USD</small><button class="light" id="editBalance">更新账户</button></div>
+<div class="row"><h1>账户总览 <small>USD</small></h1><div class="fundActions"><button id="toSnap" class="light">记净值</button><button class="light" id="editBalance">更新余额</button></div></div>
 <div id="accountMetrics"></div>
 <form id="balance" hidden autocomplete="off">
 <div class="balanceFields"><label>账户净值<input name="nav" required placeholder="美元"></label><label>底仓调整后可用现金<input name="cash" required placeholder="不含融资购买力"></label><label>融资余额<input name="debt" required placeholder="无融资填 0"></label></div>
-<p>按券商实际余额登记。本次保存会将净值、现金带入测算。每日收盘复盘另记。</p>
+<p>保存后带入本次测算。收盘净值请单独登记。</p>
 <button class="light">保存账户快照</button> <button type="button" id="cancelBalance">取消</button></form>
-<p id="balanceInfo"></p><p id="exposureInfo"></p>
+<div class="row"><p id="balanceInfo"></p><button id="toProof" class="light">核对保护单</button></div><p id="exposureInfo"></p>
 </div>
-<div id="shortcuts" class="row"><button id="initCore">初始化持仓</button><button id="toCore" class="light">月度调仓</button><button id="toActive" class="light">SOXL 主动仓 ↓</button><button class="light" id="toProof">保护单核验</button><button id="toSnap" class="light">登记收盘净值</button></div>
 <div class="card" hidden id="openingBox">
 <div class="row"><h2>初始化底仓</h2><button id="cancelOpening" class="light">取消</button></div>
-<p>只登记已有底仓，按含费均价建立成本。已记过流水的标的请用买卖登记，避免重复计入。</p>
+<p>填写已有底仓的股数和含费均价，后续变动用买卖登记。</p>
 <form id="opening" autocomplete="off">
 <div class="balanceFields"><label>底仓标的<select name="book"><option value="1">SOXX 底仓</option><option value="2">GLD 底仓</option></select></label>
 <label>持有整股数<input name="qty" step="1" placeholder="现有股数" required></label>
@@ -33,36 +31,39 @@
 <p id="openingTotal"></p><button id="saveOpening">确认期初持仓</button></form>
 </div>
 <p id="portfolioNote" role="status"></p>
-<div class="row sectionHead" id="coreHead"><h2>核心底仓</h2><a href="#monthly">查看调仓测算 →</a></div>
+<div class="row sectionHead"><h2>核心底仓</h2><a href="#monthly">月度调仓 →</a></div>
 <div class="grid" id="coreCards">
 <article class="card fundCard"><div id="fund1"></div><div class="fundActions"><button id="init1">初始化 SOXX</button><button class="light" id="buy1">登记买入</button><button class="light" id="sell1">登记卖出</button></div></article>
 <article class="card fundCard gold"><div id="fund2"></div><div class="fundActions"><button id="init2">初始化 GLD</button><button class="light" id="buy2">登记买入</button><button class="light" id="sell2">登记卖出</button></div></article>
 </div>
-<div class="row"><p id="feed">正在读取日线…</p><button class="light" id="sync">更新行情</button></div>
-<div class="row sectionHead" id="activeHead"><h2>SOXL 主动仓</h2><div class="fundActions"><button class="light" id="buy3">登记买入</button><button class="light" id="sell3">登记卖出</button></div></div>
-<div id="activeSummary" class="card"></div>
-<div class="card dark" id="today"><small>ASSETS　/　开仓审核</small><div class="row"><h2 id="action">等待数据核对</h2><b id="verdict" role="status">REVIEW</b></div><div id="why"></div><div id="next"></div><div id="steps"></div><div class="row" id="route"><button type="button" id="jump">核对交易条件 ↓</button><a href="#journal">登记实际成交 →</a></div></div>
-
+<div class="row" id="feedBar"><p id="feed">正在读取日线…</p><button class="light" id="sync">刷新行情</button></div>
+<div class="row sectionHead" id="activeHead"><h2 id="activeName">SOXL 主动仓</h2><div class="fundActions">
+<button class="light" id="buy3">补录买入</button><button class="light" id="peak">更新高点</button><button class="light" id="lift">上移保护</button><button id="sell3">登记卖出</button></div></div>
+<div class="card dark" id="today">
+<div class="row"><h2 id="action">等待核对</h2><b id="verdict" role="status">REVIEW</b></div>
+<div id="why"></div><div id="next"></div>
+<div class="row" id="route"><button id="jump">开仓测算</button><button class="linkBtn" id="toggleAudit" aria-expanded="false" aria-controls="steps">ASSETS 六项审核</button></div>
+<div id="steps" hidden></div></div>
 <div id="protect" hidden class="card"></div>
-<div class="card" id="verify"><h2>保护订单核对</h2><p>填券商实际有效保护股数和当前触发价。卖出、调整保护或新交易日后重新核实。</p><form id="proof"><div class="grid"><label>有效保护股数<input name="size" required></label><label>券商触发价<input name="stop" required></label></div><div class="grid proofFields">
+<div class="card" id="verify"><h2>保护订单核对</h2><p>按券商委托填写。减仓、调整保护或跨交易日后重新核对。</p><form id="proof"><div class="grid"><label>有效保护股数<input name="size" required></label><label>券商触发价<input name="stop" required></label></div><div class="grid proofFields">
 <label>实际生效时段<select name="session" required><option value="">对照委托详情选择</option><option>仅盘中</option><option>盘前盘中盘后</option><option>全时段（含夜盘）</option><option>其他指定时段</option></select></label>
 <label>有效期<select name="duration" required><option value="">按券商回报选择</option><option>当日有效</option><option>撤单前有效</option><option>指定日期前有效</option></select></label></div>
 <p id="coverage">时段与有效期分别核对。止损限价单触发后可能无法成交。</p>
 <label><input type="checkbox" required name="checked"> 已核实订单有效、时段及有效期符合计划，触发价和适用限价无误，余股无冲突卖单</label>
 <button>保存券商核对结果</button></form></div>
 <div id="guard" class="card"></div><article class="card" id="structure">
-<div class="row"><div><small>SOXL　/　PRICE STRUCTURE</small><h2>价格结构</h2></div><span class="badge">观察用 · 不改变审核</span></div>
+<div class="row"><h2>价格分区</h2><span id="priceRef" class="badge"></span></div>
 <div id="frames" class="frames"></div>
-<div id="landscape"></div>
+<details id="levels"><summary>分界价、压力位与止损对照</summary><div id="landscape"></div></details><div id="dailyChart"></div>
 <details><summary>数据口径与手动高低点</summary>
 <p>美东常规时段，按最近 60 根已完成 K 线计算。日内从 09:30 起聚合，每天收市的短 K 线单独计入。仅在收盘快照更新后变化，可能与富途含夜盘的分区不同。前高须严格高于左右各两根 K 线。阶段按最近两次收盘对同一组分界线判断。</p>
 <label><input type="checkbox" id="useRange"> 手动替换所选周期的高低点</label>
 <div id="rangeFields" hidden><div class="grid"><label>区间最低价<input type="number" step="any" id="rangeLow"></label><label>区间最高价<input type="number" step="any" id="rangeHigh"></label></div>
 <p>切换周期或刷新后清除。手填区间只测位置，不推断收盘阶段或波段前高。若无行情，请在开仓测算填写参考价和 ATR。</p></div>
 </details></article>
-<details id="tools"><summary>SOXL 开仓核对与测算</summary><div class="split">
-<div class="card"><div class="row"><h2>SOXL 主动仓</h2><span class="badge">净值上限 20% · 风险 2%</span></div>
-<p>SOXX 收盘核对形态，SOXL 执行，下一交易日开盘再核价。不融资，最多一笔。SOXL 为每日三倍杠杆，隔夜跳空可能超过 2% 预算。</p>
+<details id="tools" class="card"><summary>SOXL 开仓测算</summary><div class="split">
+<div class="card"><div class="row"><h2>交易计划</h2><span class="badge">仓位 ≤ 20% · 风险 ≤ 2%</span></div>
+<p>开盘核价，仅用现金。跳空和滑点可能使亏损超过预算。</p>
 <form id="trade" autocomplete="off">
 <div class="grid">
 <label>当前净值 · USD<input name="equity" placeholder="填写实值"></label>
@@ -70,12 +71,11 @@
 <label>SOXL 买入参考价<input name="price" placeholder="每股 USD"></label>
 <label>SOXL 日线 ATR(14)<input name="atr" placeholder="金额，非百分比"></label>
 </div>
-<h3>交易计划</h3>
 <div class="grid"><label>入场类型<select name="setup"><option value="">选择交易类型</option><option value="trend">趋势回调 · 收复前低</option><option value="rebuy">做 T 买回 · 重新审核</option><option value="breakout">右侧突破 · 仅研究</option><option value="bottom">左侧反弹 · 仅研究</option><option value="chase">情绪追涨 · 禁止</option></select></label>
 <label>下一压力位 · SOXL<input name="resistance" placeholder="每股 USD"></label></div>
 <p id="entryLimits" class="hint"></p>
-<label>压力位依据（可选）<input type="text" name="basis" maxlength="140" placeholder="记录前高、分区或手动调整原因"></label>
-<p><a href="#structure" id="seeLevels">查看分区与候选压力位 ↑</a></p>
+<details><summary>压力位依据（选填）</summary><label>压力位依据（可选）<input type="text" name="basis" maxlength="140" placeholder="记录前高、分区或手动调整原因"></label></details>
+<p><a href="#structure" id="seeLevels">从价格分区选择压力位 ↑</a></p>
 <label>本次资金来源<select name="funding"><option value="">核对可用现金，不填购买力</option><option value="cash">仅使用现金</option><option value="margin">需要新增融资</option></select></label>
 <details id="shape"><summary>SOXX 收盘形态与信号日</summary>
 <label>信号日 · 美东<input type="date" name="day"></label>
@@ -92,73 +92,69 @@
 <label><input name="accept" type="checkbox"> <span id="acceptText">接受本笔计划毛风险</span></label>
 </div></form></div>
 <div class="stack"><div class="dark card">
-<small>固定金额跟踪　/　SOXL 2.5 × ATR</small>
-<div class="big" id="gap">—</div><p>每股跟踪金额 · 美元</p>
+<small>每股跟踪距离 · 2.5 × ATR</small>
+<div class="big" id="gap">—</div>
 <div class="line">初始触发价参考<strong id="stop">—</strong></div>
 <div class="line">理论整股数<strong id="qty">—</strong></div>
 <div class="line">计划毛风险<strong id="risk">—</strong></div>
 <div class="line">+1R / +2R / +3R<strong id="milestones">—</strong></div>
 <div class="line">至压力位<strong id="space">—</strong></div>
 <div class="line">审核可开上限<strong id="permitted">0 股</strong></div><p id="limits"></p>
-<button id="copy" class="light" type="button">复制理论测算</button><button type="button" class="button" id="carry" disabled>冻结事前审核并带入日志 →</button>
-</div>
-<div class="card">
-<h2>下单前核对</h2>
-<p id="holding"></p>
-<p>审核通过后，先冻结本次计划，再自行下单。仅本页暂存，成交后按实际时间和数量保存。跳空与滑点可能超过预算。</p>
-<a href="#playbook">查看完整操作手册 →</a>
-</div></div></div>
+<button type="button" class="button" id="carry" disabled>冻结审核并登记成交 →</button>
+<p id="freezeHint"></p></div></div></div>
 </details>
 <details class="card"><summary>风险情景与事件提醒</summary>
 <div class="grid"><label>半导体单日跌幅 %<input id="shock" type="number" value="5" min="0" max="100"></label><label>黄金单日跌幅 %<input id="goldShock" type="number" value="2" min="0" max="100"></label></div><p id="scenario"></p>
 <form id="agenda"><div class="grid"><label>事件日期 · 美东<input name="when" type="date" required></label><label>自定义事件<input type="text" name="what" placeholder="如 FOMC、CPI、美光财报" required maxlength="60"></label></div><button>加入本机日历</button></form><p id="dates"></p>
 <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">FOMC 日历 ↗</a>　<a href="https://www.bls.gov/schedule/news_release/cpi.htm">CPI 日历 ↗</a>
-</details><details class="card"><summary>三只 ETF 的收盘行情与均线</summary><div id="quotes" class="grid"></div></details>
-
-
+</details>
 </section>
 <section id="monthly" hidden>
-<div class="title"><div><small>02　/　MONTHLY</small><h1>月度底仓</h1></div><span class="badge">独立判断 · 多余留现金</span></div>
-<div class="row sectionHead"><button id="initMonthly">初始化底仓</button><a href="#workspace">账户总览 →</a></div><div class="card" id="allocation"></div><div class="card"><h2>每月首个交易日开盘调整</h2>
+<div class="title"><h1>月度调仓</h1><button id="initMonthly" class="light">初始化底仓</button></div>
+<div class="card"><h2>每月首个交易日开盘调整</h2>
 <p>取上月最后一个交易日的日线收盘价及 EMA200。站上均线才配置，等于或低于均线留现金。股数按开盘参考价估算。先卖再买，不挪用主动仓，不融资。</p>
 <form id="core" autocomplete="off"><div class="grid">
-<label>月末交易日 · 美东<input name="day" type="date"></label>
+<label>月末信号日 · 美东<input name="day" type="date"></label>
 <label>调仓前组合净值 · USD<input name="equity"></label></div>
 <div id="funds" class="grid"></div></form>
-<p class="hint">差额仅供当月首次调仓参考。月中不追补。按各标的实际底仓填写，旧 SOXX 主动仓单独扣除，务必核对未成交卖单及交易费用。</p></div>
+<p class="hint">核对券商实际股数、挂单及费用。差额仅供月初调仓测算，月中不追补。</p></div>
+<details class="card history"><summary>底仓走势 · 最近 63 个交易日</summary><div id="quotes" class="grid"></div></details>
 </section>
 <section id="journal" hidden>
-<div class="title"><div><small>03　/　JOURNAL</small><h1>成交与复盘</h1></div><button id="export">备份 JSON ↓</button></div>
-<details class="card"><summary>冻结的价格结构 · 含未平仓买入</summary><div id="frozenStructures"></div></details><div class="card" id="quality"><div class="row"><h2>执行质量</h2><span class="badge">ASSETS　/　30 笔挑战</span></div><div id="score"></div></div>
-<div class="card"><h2>三账户对照</h2><div id="shadow"></div><details><summary>自主退出与执行偏差</summary><div id="decision"></div></details></div><div id="positions" class="tiles"></div>
+<div class="title"><h1>记录与复盘</h1><button class="light" id="backupLink">备份与恢复</button></div>
 <div class="split">
-<div class="card" id="fillCard"><h2>登记实际成交或高点</h2><p>按时间先后录入。已有 SOXX 或 GLD 底仓可在首页初始化。主动仓同一订单多次成交请合并均价。</p>
+<div class="card" id="fillCard"><div class="row"><h2>交易登记</h2><span id="bookQty" class="badge"></span></div>
 <p class="hint" id="auditHint" hidden></p><form id="fill" autocomplete="off"><div class="grid">
 <label>持仓归属<select name="book"><option value="3">SOXL 主动</option><option value="0">旧 SOXX 主动</option><option value="1">SOXX 底仓</option><option value="2">GLD 底仓</option></select></label>
 <label>事件<select name="side"><option value="buy">实际买入</option><option value="sell">实际卖出</option><option value="peak">更新主动仓高点</option><option value="raise">记录已上移的保护价</option></select></label>
-<label>成交价 / 高点 / 新保护价<input name="price" required></label><label>整股数<input name="qty" step="1" required></label>
-<label>本次费用 · USD<input name="fee" value="0" required></label><label>主动标的入场日线 ATR<input name="atr"></label>
+<label><span id="priceLabel">成交均价</span><input name="price" required></label><label>整股数<input name="qty" step="1" required></label>
+<label>本次费用 · USD<input name="fee" value="0" required></label><label>SOXL 入场日线 ATR<input name="atr"></label>
 </div>
 <label>北京时间<input name="time" type="datetime-local" step="1" required></label>
-<label>执行标签<select name="tag"><option>未评价</option><option>按计划</option><option>追涨</option><option>提前退出</option><option>撤销保护</option><option>超额仓位</option><option>漏执行</option><option>新增融资</option><option>放宽止损</option></select></label><label id="exitType" hidden>SOXL 卖出原因<select name="reason"><option>未分类</option><option>自主止盈</option><option>跟踪止损</option><option>上移保护后退出</option><option>其他</option></select></label><label>复盘备注<input type="text" name="note" maxlength="300" placeholder="如实记录偏离、跳空、保护单状态等"></label>
+<label id="tagLabel">执行标签<select name="tag"><option>未评价</option><option>按计划</option><option>追涨</option><option>提前退出</option><option>撤销保护</option><option>超额仓位</option><option>漏执行</option><option>新增融资</option><option>放宽止损</option></select></label><label id="exitType" hidden>SOXL 卖出原因<select name="reason"><option>未分类</option><option>自主止盈</option><option>跟踪止损</option><option>上移保护后退出</option><option>其他</option></select></label><label>复盘备注<input type="text" name="note" maxlength="300" placeholder="如实记录偏离、跳空、保护单状态等"></label>
 <label id="deviate" hidden><input type="checkbox" name="exception"> 这是已发生的偏离交易，按实补录并计入违规</label><button type="submit">保存本机记录</button><p role="status" id="saved"></p></form></div>
-<div class="stack"><div class="card dark"><small>仅统计已平仓 SOXL 主动交易</small><div id="stats"></div></div>
-<div class="card"><h2>本机数据</h2>
-<p>只在当前浏览器保存。新旧两套账本分别备份，研究页提供加密迁移。实际成交记录不代表事前核对通过。手动高点仅供估算，以券商的实际跟踪价为准。</p>
-<button id="undo" class="light">撤回最近一条</button>
-<label>从 V4–V7 JSON 恢复<input type="file" accept=".json" id="restore"></label>
-<a href="./legacy.html#data">旧版数据与备份 ↗</a></div></div></div>
-<div class="card history"><h2>账户收盘复盘</h2><p>填写每个交易日的总净值。按当日收盘后出入金调整，缺日时曲线仅作区间观察。蓝线为账户，金色为 50/30 趋势底仓，灰色为 60/30 趋势底仓。</p>
-<form id="snap"><div class="grid"><label>美东交易日<input type="date" name="date" required></label><label>收盘净值（含出入金）<input name="nav" required></label><label>净入金（出金为负）<input type="number" step="any" name="flow" value="0" required></label><label>本日执行<select name="review"><option>未评价</option><option>守纪</option><option>偏离</option></select></label></div><button>保存收盘复盘</button></form><div id="curve"></div></div>
-<div class="card history"><div class="row"><h2>本机流水</h2><button class="light" id="csv">导出 CSV ↓</button></div><div id="history"></div></div>
+<div class="card" id="closeCard"><h2>收盘复盘</h2><p>填写收盘后总净值和当日净入金，出金填负数。</p>
+<form id="snap"><div class="grid"><label>美东交易日<input type="date" name="date" required></label><label>收盘净值（含出入金）<input name="nav" required></label><label>净入金（出金为负）<input type="number" step="any" name="flow" value="0" required></label><label>本日执行<select name="review"><option>未评价</option><option>守纪</option><option>偏离</option></select></label></div><button>保存收盘复盘</button></form><p id="snapResult" role="status"></p></div></div>
+<div class="card history" id="transactions"><div class="row"><h2>成交流水</h2><div class="fundActions"><button id="undo" class="light">撤回最近一条</button><button class="light" id="csv">导出 CSV</button></div></div><div id="history"></div><div id="historyNav" class="row" hidden><button id="newer" class="light">较新</button><span id="historyPage"></span><button id="older" class="light">较早</button></div></div>
+<div class="card dark" id="closedStats"><small>SOXL 已平仓交易 · 已扣录入费用</small><div id="stats"></div></div>
+<div class="card" id="quality"><div class="row"><h2>执行质量</h2><span class="badge">SOXL · 连续合规目标 30 笔</span></div><div id="score"></div></div>
+<details class="card" id="comparisons"><summary>净值曲线与策略对照</summary>
+<div id="curve"></div><h3>实际、底仓和机械策略</h3><div id="shadow"></div><h3>自主退出与执行偏差</h3><div id="decision"></div></details>
+<details class="card"><summary>冻结的价格结构 · 含未平仓买入</summary><div id="frozenStructures"></div></details>
+<details class="card" id="backup"><summary>备份与恢复</summary>
+<p>账本保存在本机浏览器。恢复会覆盖当前记录，请先备份。普通 JSON 为明文。</p>
+<div class="fundActions"><button id="export">导出 JSON</button><button id="lock">导出加密备份</button><button class="light" id="previous">上次保存前的 JSON</button></div>
+<div class="grid"><label>恢复 JSON<input type="file" accept=".json" id="restore"></label><label>恢复加密备份<input id="unlock" type="file"></label></div>
+<p>跨设备使用请自行传递备份，妥善保管口令。旧版账本单独备份。</p>
+<a href="./legacy.html#journal">旧版档案 ↗</a>　<a href="./legacy.html#data">旧版备份 ↗</a></details>
 </section>
 <section id="playbook" hidden>
-<div class="title"><div><small>04　/　PLAYBOOK　·　V7.2 ASSETS</small><h1>激进版 · SOXX / GLD / SOXL</h1></div><button id="print">打印 / 存为 PDF</button></div>
+<div class="title"><h1>交易纪律</h1><button id="print">打印 / 存为 PDF</button></div>
 <div class="card dark"><div class="row"><h2>只做多 · 不融资 · 主动仓最多一笔</h2></div>
 <div class="bar"><span></span><span></span><span style="flex:2"></span></div>
 <div class="legend">SOXX 底仓 50%　 /　 GLD 底仓 30%　 /　 SOXL 主动仓 ≤20%　 /　 其余现金</div>
-<p>百分比按入场或调仓当时净值测算。单笔毛风险预算为净值 2%，用现金支付，不额外加仓。仓位会随市价漂移。下列为研究方案，不接管旧仓或旧订单。</p></div>
-<article class="card history"><small>ASSETS　/　SOXL 主动仓</small><h2>每次开仓前的六项检查</h2>
+<p>按建仓或调仓时净值计算。持仓市值可随行情变化，旧仓单独维护。</p></div>
+<article class="card history"><small>ASSETS　/　SOXL 主动仓</small><h2>开仓前检查</h2>
 <ol><li>资金分配。按市值、初始风险和可用现金的最低额度计算整股数。禁止新增融资。</li>
 <li>初始止损。确认美元风险和固定跟踪距离，后续保护只升不降。</li>
 <li>安全核验。核对旧仓、连续净值、事件和暂停状态。连亏两笔后休息下一个完整交易日，并完成风险复盘。</li>
@@ -166,27 +162,19 @@
 <li>盈利空间。按下一压力位评估，低于 1.5R 须复核。+1R 观察，+2R 可自主减仓，+3R 继续跟踪。均不自动卖出。</li>
 <li>仓位调整。同一时间只开一笔。部分卖出后重核余股保护，不追加风险。</li></ol>
 <p>PASS 可冻结计划，REVIEW 需补齐资料或复核，BLOCKED 禁止新增风险。任何状态均可登记卖出。未事先冻结的 V7 买入需明确标记偏离，旧记录单列。实际订单仅在券商端操作。</p></article>
-<article class="card history"><h2>止损严格执行，止盈自主决定</h2><p>成交立即挂保护单，初始距离固定。允许自主部分或全部止盈，也可收紧保护。先核对券商实际触发价，不能下移或扩大距离。不要让多个卖单重复覆盖同一批股票。部分成交后立即确认余股保护有效。</p><p>在交易复盘先更新挂单后最高价，再记录已经上移的保护价。参考值取最高价减原距离与手动保护价中的较高者。网站不修改券商订单，实际触发以券商为准。所有卖出按实际成交登记并选择原因，初始 R 保持不变。</p></article><div class="grid notes">
+<div class="grid notes">
 <article class="card"><small>01　每月一次</small><h2>底仓只看月末</h2><p>比较上月最后交易日的收盘价与各自日线 EMA200。严格高于则次月首个交易日开盘调回目标，否则该底仓清零。两只都不合格就保留现金，不把空缺转给另一只。月内不追补。首次使用从首页初始化已有底仓，后续在对应卡片登记实际买卖。期初含费均价仅作成本起点，不追溯收益。</p></article>
 <article class="card"><small>02　每次收盘后</small><h2>SOXX 发出信号，SOXL 执行</h2><p>当日最低价 ≤ 昨日最低价，且收盘价同时严格高于昨日最低价和当日 EMA200。满足三项才关注下一交易日开盘。错过就等新信号。主动信号独立于月初底仓状态。持仓期间不重复买入，不摊低成本。</p></article>
 <article class="card"><small>03　开盘核价</small><h2>用风险反推股数</h2><p>先处理底仓。D 为信号日 SOXL 的 2.5 倍日线 ATR(14)，向上取整至美分。参考整股数取三个额度的最小值后向下取整。</p><ol><li>净值 20% ÷ 含费买价</li><li>净值 2% ÷ D</li><li>可用现金 ÷ 含费买价</li></ol><p>含费买价按参考价 × 1.0005 估算。若不足一股、报价未核实、旧融资未清或有其他风险未查明，放弃新增。</p></article>
-<article class="card"><small>04　成交后立即做</small><h2>固定距离，让价格上移</h2><p>只为 SOXL 实际成交股数设卖出跟踪止损市价单，选择金额 D。检查适用时段、有效期和订单状态。常规时段内按挂单后最高价减 D 跟踪。成交即挂单时，初始触发价约等于买价减 D。</p><p>不挂固定止盈，不强制 +1R 保本，可自主收紧保护，不放宽距离。触发后核对是否全部成交，部分成交核对剩余股数。日线跌破均线不单独平主动仓。跳空和滑点可能超出预算。</p></article>
+<article class="card"><small>04　成交后立即做</small><h2>设置并核对保护单</h2><p>按实际股数和固定距离 D 设置跟踪止损。核对触发价、适用限价、交易时段、有效期和订单冲突。先更新高点，再登记上移保护。参考触发价取已录高点减 D 与确认保护价中的较高值。只上移，不放宽。</p><p>允许部分止盈。每次减仓后重核余股，初始 R 不变。限价止损可能不成交，跳空和滑点可能超出预算。</p></article>
 <article class="card"><small>05　每日复核</small><h2>核对订单，记录结果</h2><p>逐只核对 SOXX、GLD 和 SOXL 的持仓。检查保护单未到期、未被取消且股数正确。先处理异常，再考虑新增。止损当天不重开，收盘重新评估，最早下一交易日开盘再进。亏损后不翻倍。</p><p>初始 1R = 实际股数 × D。记录成交及费用，按净损益 ÷ 初始 1R 复盘。每月对照不做主动交易的底仓，检查额外风险是否值得。</p></article>
 <article class="card"><small>06　适用范围</small><h2>旧仓与新规则分开</h2><p>新页面使用收盘快照及手动记账，不同步旧版小时行情、净值和暂停状态。旧版纪律与记录仍可在档案页查看。若原账户仍有暂停限制，先按原规则复核。不要直接把旧仓套入新系统。</p><p><a href="https://www.futuhk.com/hans/support/topic2_1536" target="_blank" rel="noopener">跟踪止损市价单 ↗</a>　<a href="https://www.futuhk.com/hans/support/topic2_2091" target="_blank" rel="noopener">全时段订单区别 ↗</a></p></article>
 </div>
-<article class="card"><small>V7.1　/　价格结构</small><h2>先核对压力位，再冻结</h2><p>价格结构只供研究。切换周期观察 19.1%、38.2%、50%、61.8%、80.9% 分界。手工确认压力位，按每股 2.5 ATR 距离计算空间。最高参考价为压力位减去目标 R 倍距离，向下取到美分。即使价格符合，也须满足全部 ASSETS 条件。</p><p>结构对照假设在最近下方分界退出，未计滑点和跳空，不能替代保护单。持仓时保留原跟踪距离。冻结审核后，随实际买入保存当时的分区、压力位依据及测算，复盘中查看。缺失数据不回填。</p></article>
-<div class="card history"><h2>V5.2 历史模拟 · 未计入 V7 审核</h2>
-<div class="scroll"><table><thead><tr><th>历史模拟</th><th>年化</th><th>最大收盘回撤</th></tr></thead><tbody>
-<tr><td>仅 50 / 30 趋势底仓</td><td>11.46%</td><td>−21.21%</td></tr>
-<tr><td>趋势底仓 + 原 SOXX 主动仓</td><td>12.98%</td><td>−23.10%</td></tr>
-<tr><td>旧版 SOXL · 10% 仓位上限，1% 风险</td><td>14.01%</td><td>−23.12%</td></tr><tr><td>激进版 SOXL · 20% 仓位上限，2% 风险</td><td>16.50%</td><td>−25.01%</td></tr><tr><td>仅 60 / 30 趋势底仓</td><td>13.38%</td><td>−24.84%</td></tr>
-<tr><td>每月固定 50 / 30，无均线过滤</td><td>16.05%</td><td>−27.46%</td></tr></tbody></table></div>
-<p>激进版 共 145 笔，胜率 53.1%，最长连亏 6 笔。最差单笔约占净值 2.57%。参数在样本内筛选，2022 年起算年化 12.60%，略低于旧版的 12.67%。现金不足时减少底仓买入。未模拟自主止盈或手动上移。SOXL 每日三倍杠杆，跨日收益受路径影响。</p>
-<p>2013-01-02 至 2026-12-17，Yahoo Finance 日线历史快照。美东常规时段，按开高低收模拟，跳空按开盘价，分红复权，整股下单，余款无息，单边摩擦 0.05%。期末按收盘平仓。不计额外滑点、税费、临时停市和旧版暂停规则。历史结果不保证未来表现。</p></div>
+<article class="card"><small>价格分区</small><h2>先核对压力位，再冻结</h2><p>价格结构只供研究。切换周期观察 19.1%、38.2%、50%、61.8%、80.9% 分界。手工确认压力位，按每股 2.5 ATR 距离计算空间。最高参考价为压力位减去目标 R 倍距离，向下取到美分。即使价格符合，也须满足全部 ASSETS 条件。</p><p>结构对照假设在最近下方分界退出，未计滑点和跳空，不能替代保护单。持仓时保留原跟踪距离。冻结审核后，随实际买入保存当时的分区、压力位依据及测算，复盘中查看。缺失数据不回填。</p></article>
 </section>
 <section id="lab" hidden>
-<div class="title"><div><small>05　/　RESEARCH</small><h1>策略研究</h1></div><span class="badge">模拟 · 不影响实盘参数</span></div>
-<div class="card"><h2>对照 V5.2 规则</h2><p>全部使用同一日期范围和 30,000 美元起始净值。蓝线为机械策略，金线为实验策略。改参数后重新计算。</p>
+<div class="title"><h1>策略研究</h1><span class="badge">模拟 · 不影响实盘参数</span></div>
+<div class="card"><h2>策略对照</h2><p>全部使用同一日期范围和 30,000 美元起始净值。蓝线为机械策略，金线为实验策略。改参数后重新计算。</p>
 <form id="experiment"><div class="grid">
 <label>买点<select name="mode"><option value="pull">收复前低</option><option value="break">20 日突破</option><option value="both">回踩或突破</option></select></label>
 <label>底仓检查<select name="freq"><option value="month">月度</option><option value="week">周度</option><option value="day">每日</option></select></label>
@@ -203,7 +191,7 @@
 <label><input type="checkbox" name="add"> 保护超过成本且浮盈超过原距离，次日最多加一次 5% 净值，受仓位上限约束，不重算风险预算</label>
 <button>运行模拟</button></form><div id="report"></div>
 <p>日线按开高低收模拟，跳空按开盘处理。按价格计，不含分红、税或额外滑点，末日按市值估算。历史区间随快照滚动。最后一年留作时间切分对照，调参后并非独立样本。年化以 252 日计，无风险利率设零。模拟不保证未来结果。</p></div>
-<div class="card"><h2>数据与迁移</h2><p>只读导入要求本机 OpenD 已登录，运行仓库内 scripts/account.py 生成快照。仅核对净值和三只持仓，可用现金须另填。</p>
+<div class="card"><h2>OpenD 持仓核对</h2><p>只读导入要求本机 OpenD 已登录，运行仓库内 scripts/account.py 生成快照。仅核对净值和三只持仓，可用现金须另填。</p>
 <label>读取本地 OpenD 快照<input type="file" id="broker" accept=".json"></label><p id="balances"></p>
-<button id="lock">导出加密备份</button><label>选择加密备份恢复<input id="unlock" type="file"></label><button class="light" id="previous">下载上次保存前的 JSON</button><p>加密文件需自行传至另一设备。口令不保存。本机原账本和普通 JSON 为明文。旧版档案另行备份。</p></div></section><footer><span>GNOT　/　V7.2　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
+</div></section><footer><span>GNOT　/　V7.3　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
 </main><script type="module" src="./duo-ui.js"></script></body></html>

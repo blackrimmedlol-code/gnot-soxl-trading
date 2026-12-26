@@ -47,7 +47,6 @@ strong{color:white;font-size:18px}
 .hint,button.light{background:#eaf1ff;color:#204d93}
 .hint,#alert{padding:12px 14px;border-radius:9px;margin-bottom:0}
 #alert,#saved:not(:empty){background:#fff1d9;color:#823d05}
-#holding{font-weight:600;color:#8a490e}
 .fund{border-top:1px solid var(--line);margin-top:10px}
 #history,.scroll{overflow:auto}
 .history,.notes{margin-top:18px}
@@ -56,7 +55,6 @@ table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;white-
 td,th{padding:12px;border-bottom:1px solid var(--line)}
 td:first-child,th:first-child{text-align:left}
 th{color:var(--soft);background:#f2f5fb}
-#history td:last-child{min-width:150px;white-space:pre-wrap;overflow-wrap:anywhere}
 .bar{display:flex;gap:3px;height:12px;border-radius:4px;overflow:hidden;margin:20px 0 10px}
 .bar span{flex:5;background:#83afff}.bar span:nth-child(2){flex:3;background:#edc27b}
 .bar span:nth-child(3){flex:1;background:#c6dbff}.bar span:last-child{flex:1;background:#72849f}
@@ -86,10 +84,9 @@ main{width:100%}p{font-size:12px}.bar{display:none}
 #today h2{font-size:clamp(24px,4vw,32px);margin:8px 0}
 #today{background:linear-gradient(110deg,#10213e,#204785);margin-bottom:16px}
 #next{font-size:13px;color:#c4d9fa;margin-top:8px}
-#assets,#allocation,#protect{margin-bottom:16px}
-#assets .row,#allocation .row{flex-wrap:wrap}
-#assets b,#allocation b{display:block;font-size:20px}
-#assets .bar{margin:14px 0 6px}
+#assets,#protect{margin-bottom:16px}
+#assets .row{flex-wrap:wrap}
+#assets b{display:block;font-size:20px}
 #quotes svg,#curve svg{width:100%;height:96px;display:block;margin:12px 0}
 #curve svg{height:170px}
 #quotes .card{padding:20px}
@@ -98,22 +95,19 @@ main{width:100%}p{font-size:12px}.bar{display:none}
 #feed{font-size:13px;flex:1}
 #sync{flex-shrink:0}
 summary{cursor:pointer;font-weight:700;padding:16px 0;color:var(--blue)}
-#protect input{display:inline;width:auto;min-height:0;margin-right:8px}
-#protect label{padding:6px}
 #snap button{margin:14px 0}
 #today a{color:#d5e5ff}
-@media(max-width:670px){#quotes{grid-template-columns:1fr}#assets .row>div{width:46%}#assets b{font-size:17px}.title{margin:14px 0}.title h1{font-size:23px}nav a{font-size:12px}#snap .grid{grid-template-columns:1fr}}
+@media(max-width:670px){#quotes{grid-template-columns:1fr}#assets b{font-size:17px}.title{margin:14px 0}.title h1{font-size:23px}nav a{font-size:12px}#snap .grid{grid-template-columns:1fr}}
 @media(min-width:801px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}} .tiles .card{overflow-wrap:anywhere}.bar span:nth-child(4){flex:1;background:#a58aae}
 #guard,#protect,#verify,details.card,#lab .card,#journal>.card{margin-bottom:16px}
 #guard.warn{border-left:5px solid #c77b2a;background:#fff8ed}
 #guard button{margin:6px 8px 0 0}
-#guard svg,#report svg,#shadow svg{width:100%;height:156px;display:block}
-#guard small{display:block;margin-top:8px}
+#dailyChart svg,#report svg,#shadow svg{width:100%;height:156px;display:block}
 #verify button,#lab button,#agenda button{margin-top:14px}
 input[type=checkbox]{width:auto;display:inline;min-height:0}
 #report,#shadow,#decision{overflow:auto}
 #lab .grid label{min-width:0}
-@media(max-width:670px){nav{position:relative}nav a{font-size:14px}#guard button{padding:9px}#guard svg{height:125px}.scroll table{font-size:13px}}
+@media(max-width:670px){nav{position:relative}nav a{font-size:14px}#guard button{padding:9px}#dailyChart svg{height:125px}.scroll table{font-size:13px}}
 /* ASSETS */
 #steps,.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}
 #steps article{border:1px solid #ffffff29;border-radius:12px;padding:14px;background:#ffffff0a}
@@ -127,7 +121,7 @@ input[type=checkbox]{width:auto;display:inline;min-height:0}
 [data-state=BLOCKED]{background:#ffdbd7;color:#9c2c27}
 #route button{background:#eaf2ff;color:#173f82}
 #tools{margin:10px 0 18px}
-#tools>summary{border-top:1px solid var(--line)}
+
 #tools[open]>summary{padding-bottom:12px}
 .checks label,#proof>label,#deviate{padding:9px 0;line-height:1.5}
 input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17px;accent-color:var(--blue)}
@@ -153,7 +147,7 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
  #milestones{text-align:right}
  #score .scores b{font-size:18px}
 }
-@media(max-width:365px){#steps em{display:none}#steps p{font-size:12px}}
+@media(max-width:365px){#steps{grid-template-columns:1fr}#steps p{font-size:12px}}
 
 /* SOXL structure, separate from ASSETS verdicts */
 #structure{scroll-margin:12px;margin-bottom:16px}
@@ -194,8 +188,8 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
 #openingBox{border-color:#93afe0;margin:16px 0}
 #portfolioNote:not(:empty){padding:12px 16px;border-radius:9px;color:#163f84;background:#e2edff}
 #portfolioNote:empty{display:none}
-#shortcuts,.fundActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
-#shortcuts button,.fundActions button{padding:9px 15px;min-height:40px}
+.fundActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+.fundActions button{padding:9px 15px;min-height:40px}
 .sectionHead{margin:24px 0 13px;flex-wrap:wrap}
 .sectionHead a{font-size:14px}
 .fundCard{border-top:3px solid #376cc5}
@@ -208,8 +202,7 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
 .fundMetrics div{color:var(--soft)}
 .fundMetrics b{color:var(--ink);font-size:17px}
 .fundCard p.fundSignal{margin:12px 0 16px}
-#activeSummary{padding:14px 18px;font-size:14px;margin-bottom:12px}
-#toProof:disabled{display:none}
+
 #coreCards + .row{gap:8px}
 #coreCards + .row button{min-height:38px}
 .frames button:not([aria-pressed=true]) strong{color:var(--ink)}
@@ -221,7 +214,6 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
 }
 @media(max-width:760px){
  #coreCards,.balanceFields{grid-template-columns:minmax(0,1fr)}
- #shortcuts button{padding:9px 11px;font-size:13px;flex:1 1 auto}
  #assets #accountMetrics b,#assets #accountMetrics div:first-child b{font-size:16px}
  #accountMetrics{gap:13px 8px}
  #accountMetrics div,.fundMetrics div{font-size:12px}
@@ -237,3 +229,79 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
  #assets #accountMetrics div:first-child b{font-size:19px}
 }
 @media(max-width:360px){.fundMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep controls next to the decision they affect. */
+[hidden]{display:none!important}
+.head #clock{font-size:12px;color:#c4d6f2}
+#assets{margin-top:22px}
+#assets h1{font-size:22px;margin:0}
+#assets h1 small{font-size:11px;margin-left:6px;vertical-align:middle}
+#assets #balanceInfo,#assets #exposureInfo{margin:0;line-height:1.65}
+#assets #balanceInfo{color:white}
+#exposureInfo:empty,#due:empty,#snapResult:empty{display:none}
+#assets .row{gap:10px}
+#coreCards .fundCard{padding-block:18px}
+#coreCards .fundSignal{margin:9px 0 12px}
+.emptyPosition{color:var(--soft);font-size:13px;padding-top:10px;border-top:1px solid var(--line)}
+#coreCards .fundActions .light,#feedBar button,#activeHead button.light{background:transparent;color:var(--blue);border:1px solid #cfdaec}
+#feedBar{margin-top:7px}
+#feedBar p{margin:0}
+#activeHead{margin-top:20px}
+#today{padding-block:18px}
+#today h2{font-size:22px;margin:0}
+#why{margin-top:6px;font-size:14px;color:#d6e5ff}
+#next{margin-top:4px}
+#route{margin-top:14px;flex-wrap:wrap}
+#route #toggleAudit{color:#e3edff;background:none;padding:8px 0}
+#route button,#guard button{min-height:38px}
+#steps{margin-bottom:0}
+#guard{padding-block:12px;font-size:14px}
+#guard p{display:inline;margin-right:14px}
+#guard b{margin-right:12px}
+#guard button{margin:3px 8px 3px 0}
+#structure{padding-block:18px}
+#structure summary{font-size:14px;padding:12px 0}
+#structure details{border-top:1px solid var(--line)}
+#structure .frames{margin-bottom:14px}
+#dailyChart svg{display:block}
+#tools,details.card{padding-block:0}
+#tools[open],details.card[open]{padding-bottom:18px}
+#tools .card:not(.dark){padding:0 5px 0 0;border:0;box-shadow:none}
+#fillCard .row,#transactions .row,#quality .row,#protect .row,#journal .title{flex-wrap:wrap}
+#fillCard,#closeCard{min-width:0}
+#fillCard h2{margin-bottom:0}
+#fillCard form,#snap{margin-top:16px}
+#closeCard,#backup,#history{scroll-margin-top:14px}
+#snapResult{color:#194eac}
+#closedStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:center}
+#closedStats small{grid-column:1/-1}
+#stats{display:contents}
+#closedStats .line{flex-direction:column;align-items:start;gap:0;border:0;padding:0}
+#closedStats .line strong{font-size:20px}
+#closedStats .line strong{overflow-wrap:anywhere}
+#history summary{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:8px;border-top:1px solid var(--line);padding:13px 0;font-size:14px}
+#history summary span:first-child{font-size:13px;color:var(--soft);font-weight:500}
+#history summary span:last-child{text-align:right;color:var(--ink)}
+#history summary span:last-child:after{content:' ＋';color:var(--blue)}
+#history details[open] summary span:last-child:after{content:' −'}
+#history dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;padding:14px 18px;background:#f3f6fb;border-radius:9px;font-size:14px;margin:0 0 12px}
+#history dt{color:var(--soft)}
+#history dd{overflow-wrap:anywhere;margin:0;white-space:pre-wrap}
+#historyNav{margin-top:12px}
+#backup .grid{margin:16px 0}
+#backup label{min-width:0}
+#comparisons svg{width:100%}
+@media(max-width:800px){
+ .head #clock{font-size:11px}
+ #assets{margin-top:14px}
+ #assets h1{font-size:18px}
+ #assets .light{padding:8px 10px;font-size:13px}
+ #closedStats{grid-template-columns:1fr 1fr}
+ #history summary{grid-template-columns:1fr auto;font-size:13px}
+ #history summary span:first-child{grid-column:1/-1}
+ #backup .grid{grid-template-columns:1fr}
+ #guard p,#guard b{display:block;margin:4px 0}
+ #today h2{font-size:19px}
+ #activeHead .fundActions{gap:6px}
+ #history summary{min-height:44px}
+}

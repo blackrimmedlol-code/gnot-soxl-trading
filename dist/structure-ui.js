@@ -18,12 +18,15 @@ export function loadFrames(daily,raw,last){
 export function bindStructure(change){
   for(const name of periods){
     const b=document.createElement('button');
-    b.type='button';b.onclick=()=>{if(name!==period){reset();period=name;change()}};
+    b.type='button';b.onclick=()=>{
+      el('levels').open=true;
+      if(name!==period){reset();period=name;change()}
+    };
     el('frames').append(b);
   }
-  el('useRange').onchange=()=>{el('rangeFields').hidden=!el('useRange').checked;change()};
+  el('useRange').onchange=()=>{el('levels').open=true;el('rangeFields').hidden=!el('useRange').checked;change()};
   for(const key of ['rangeLow','rangeHigh'])el(key).oninput=change;
-  el('seeLevels').onclick=e=>{e.preventDefault();el('structure').scrollIntoView()};
+  el('seeLevels').onclick=e=>{e.preventDefault();el('levels').open=true;el('structure').scrollIntoView()};
   el('trade').addEventListener('input',e=>{
     if(e.target===trade('resistance')&&e.isTrusted)trade('basis').value='';
   },true);
@@ -33,7 +36,7 @@ function take(value,label){
   t.value=value.toFixed(2);
   trade('basis').value=period+' · '+label+' · '+(el('useRange').checked?'手填区间':'收盘快照');
   t.dispatchEvent(new Event('input',{bubbles:true}));
-  el('tools').open=true;t.focus();t.scrollIntoView({block:'center'});
+  el('levels').open=false;el('tools').open=true;t.focus();t.scrollIntoView({block:'center'});
 }
 export function showStructure(input,last,position){
   if(day!==last){reset();day=last;feed={};official=null}
@@ -63,7 +66,7 @@ export function showStructure(input,last,position){
   if(stop)ladder.push([held?'持仓保护参考':'初始止损',stop,diff(stop)]);
   const candidates=[['最近分界',lines.slice(1,-1).find(x=>x>price)],['最近确认前高',pivot],['区间高点',target.high]];
   const choices=candidates.map(([label,v],i)=>{
-    const can=!held&&Number.isFinite(v)&&+v.toFixed(2)>price;
+    const can=!el('tools').hidden&&!held&&Number.isFinite(v)&&+v.toFixed(2)>price;
     return '<div class="level"><div>'+label+'</div>'+(can?'<button type="button" data-choice="'+i+'" aria-label="带入'+label+dollars(v)+'">'+dollars(v)+' ↗</button>':'<b>'+dollars(v)+'</b>')+'<span>'+(v&&v<=price?'已达':diff(v))+'</span></div>';
   }).join('');
   const comparison=support&&stop?'保护参考比下方分界'+(stop>=support?'高 ':'低 ')+dollars(Math.abs(stop-support))+'。':'暂无可对照的下方分界或保护价。';
@@ -77,7 +80,7 @@ export function showStructure(input,last,position){
     '<aside><h3>候选压力位</h3>'+choices+'<p>'+(held?'仅供持仓观察。':'点击 ↗ 带入开仓核对，仍需人工确认。')+'分界不代表一定遇阻。</p>'+
     '<b>'+limits+'</b><h3 style="margin-top:16px">结构与保护对照</h3>'+
     row('下方分界',support,diff(support))+row(held?'持仓保护参考':'ATR 初始止损',stop,diff(stop))+
-    '<p>'+comparison+alt+(qty!==null?'按分界假设的理论上限 '+qty+' 股。':'')+'仅作对照，不改变止损、股数及审核。</p></aside></div>';
+    '<p>'+comparison+alt+(qty!==null?'按分界假设的理论上限 '+qty+' 股。':'')+'仅供对照。</p></aside></div>';
   for(const b of out.querySelectorAll('[data-choice]')){
     const [label,v]=candidates[b.dataset.choice];
     b.onclick=()=>take(v,label);

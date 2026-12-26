@@ -1,6 +1,6 @@
 {
   "name": "gnot-soxl-trading",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "private": true,
   "type": "module",
   "description": "GNOT · SOXX / GLD / SOXL 操作手册与交易日志，含 V3.3 旧版入口",
