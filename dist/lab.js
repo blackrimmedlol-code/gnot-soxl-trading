@@ -63,14 +63,24 @@ export function sim(data,start,end,o={}){
     gap=Math.ceil((o.dynamic?(prev.atr/prev.close>.08?3:2):mult)*prev.atr*100-1e-8)/100
     const scale=o.scale&&!strong?.5:1
     l=gap>0&&gap<op?Math.floor(Math.min(nav*risk*scale/gap,Math.min(cash,nav*cap*scale)/(op*(1+fee)))):0
+    if(o.size)l=o.size({i,price:op,atr:prev.atr,equity:cash+s*x.op+g*y.op,cash,chip:s*x.op,fee})
     cost=l*op*(1+fee);cash-=cost;top=op;added=false;source=mode==='break'||mode==='both'&&!pull?'突破':'回踩'
    }
    if(!l)continue
-   const fill=op<=top-gap?op:lo<=(top=Math.max(top,h))-gap?top-gap:null
-   if(fill!==null){const out=l*fill*(1-fee);cash+=out;trades.push({source,pnl:out-cost});l=0;exit=i;break}
+   let fill=op<=top-gap?op:null
+   // O-L-H-C can touch the previous stop before the high, or the raised stop on the way back to C.
+   if(fill===null){
+    top=Math.max(top,op)
+    if(o.lowFirst&&lo<=top-gap)fill=top-gap
+    else{
+     top=Math.max(top,h)
+     if((o.lowFirst?cl:lo)<=top-gap)fill=top-gap
+    }
+   }
+   if(fill!==null){const out=l*fill*(1-fee);cash+=out;trades.push({source,pnl:out-cost,r:(out-cost)/(l*gap),date:x.day});l=0;exit=i;break}
   }
   if(cash<-.001)throw Error('现金校验失败')
-  days[x.day]=cash+s*x.close+g*y.close+l*z.close;path.push(days[x.day])
+  days[x.day]=cash+s*x.close+g*y.close+l*z.close;path.push(days[x.day]);o.onClose?.(i,days[x.day],trades)
  }
  return {days,path,trades,...stats(path)}
 }

@@ -24,6 +24,14 @@ export function bindStructure(change){
     };
     el('frames').append(b);
   }
+  const toggle=el('expandFrames');
+  toggle.onclick=()=>{
+    const open=toggle.getAttribute('aria-expanded')!=='true';
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.textContent=open?'收起短周期':'展开 1 小时与 30 分钟';
+    el('frames').classList.toggle('expanded',open);
+    if(!open&&periods.indexOf(period)>1){reset();period='4小时';change()}
+  };
   el('useRange').onchange=()=>{el('levels').open=true;el('rangeFields').hidden=!el('useRange').checked;change()};
   for(const key of ['rangeLow','rangeHigh'])el(key).oninput=change;
   el('seeLevels').onclick=e=>{e.preventDefault();el('levels').open=true;el('structure').scrollIntoView()};
@@ -80,7 +88,7 @@ export function showStructure(input,last,position){
     '<aside><h3>候选压力位</h3>'+choices+'<p>'+(held?'仅供持仓观察。':'点击 ↗ 带入开仓核对，仍需人工确认。')+'分界不代表一定遇阻。</p>'+
     '<b>'+limits+'</b><h3 style="margin-top:16px">结构与保护对照</h3>'+
     row('下方分界',support,diff(support))+row(held?'持仓保护参考':'ATR 初始止损',stop,diff(stop))+
-    '<p>'+comparison+alt+(qty!==null?'按分界假设的理论上限 '+qty+' 股。':'')+'仅供对照。</p></aside></div>';
+    '<p>'+comparison+alt+'仅供对照。</p></aside></div>';
   for(const b of out.querySelectorAll('[data-choice]')){
     const [label,v]=candidates[b.dataset.choice];
     b.onclick=()=>take(v,label);

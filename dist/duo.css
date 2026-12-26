@@ -305,3 +305,38 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
  #activeHead .fundActions{gap:6px}
  #history summary{min-height:44px}
 }
+
+/* V8 · one daily balance, scoped protection and an on-demand research view. */
+#more{position:relative}
+#more summary{color:#bdcce4;font-size:14px;padding:12px 0;white-space:nowrap}
+#more[open] summary,#more.selected summary{color:white}
+#more>div{position:absolute;z-index:20;right:0;top:100%;width:178px;background:white;border:1px solid #dbe3f0;border-radius:12px;box-shadow:0 9px 32px #07173324;padding:6px}
+#more a{display:block;color:var(--ink);padding:10px 14px;border:0;border-radius:7px}
+#more a:hover,#more a.active{background:#edf3fc;color:#194eac}
+#tierLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 0;font-size:13px;color:#dce9ff}
+#tierName{font-size:13px!important;padding:3px 10px;border-radius:6px;background:#d5e9ff;color:#153a70}
+#tierLine[data-level="1"] b,#tierLine[data-level=""] b{background:#ffe7b6;color:#63410a}
+#tierLine[data-level="2"] b{color:#922f24;background:#ffdbd7}
+#today[data-cover=red]{border-left:6px solid #ff8b83}
+#today[data-cover=orange]{border-left:6px solid #ffb575}
+#today[data-cover=yellow]{border-left:6px solid #ffde76}
+#today[data-cover=blue]{border-left:6px solid #98c8ff}
+#today[data-cover=red] #action{color:#ffc1bf}
+#today[data-cover=orange] #action{color:#ffbc86}
+#today[data-cover=yellow] #action{color:#ffdf8d}
+#today[data-cover=blue] #action{color:#b1d5ff}
+#tools input[readonly],#core input[readonly]{background:#eef2f7;color:#455973}
+#tools .balanceJump,#core .balanceJump{margin:8px 0 16px;font-size:13px}
+.entryMode{padding:7px 0;color:var(--ink);font-size:16px;font-weight:700}
+.entryMode small{font-weight:500;letter-spacing:0}
+#frames:not(.expanded){grid-template-columns:repeat(2,minmax(0,1fr))}
+#frames:not(.expanded)>button:nth-child(n+3){display:none}
+#expandFrames{font-size:13px;padding:6px 12px}
+#bench .row{flex-wrap:wrap;gap:8px}
+#bench .row button{margin:0}
+#benchOut{overflow-wrap:anywhere;font-size:14px}
+#benchOut .scroll{max-width:100%;overflow:auto}
+#benchOut th:first-child,#benchOut td:first-child{position:sticky;left:0;background:#eef4fb}
+#benchOut tr:last-child td{font-weight:700;color:#204e93}
+#proof label,#trade label{min-width:0}
+@media(max-width:670px){#proof .proofFields{grid-template-columns:1fr}#tierLine{gap:5px}#tierDetail{font-size:12px}#more summary{padding:9px 0}#sizeBadge{white-space:normal}#why{overflow-wrap:anywhere}}
