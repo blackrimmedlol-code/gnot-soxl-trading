@@ -58,7 +58,11 @@ export function replay(db,now=Date.now()){
     }else{
       need(quantity(qty)&&qty>0&&Number.isFinite(fee)&&fee>=0&&fee<=1e8,'请核对整股数及费用');
       if(side==='buy'){
-        if(!book||book===3){
+        if(e.extra===true){
+          need(book===3&&p.qty>0&&e.tag==='违规加仓','仅可补录已发生的 SOXL 违规加仓');
+          // Keep the original risk denominator and stop. Never grant a second budget.
+          p.high=Math.max(p.high,price);
+        }else if(!book||book===3){
           need(!positions[0].qty&&!positions[3].qty,'主动仓只记录一笔，分次成交请合并为同一笔均价');
           p.floor=0;p.gap=distance(atr,book===3?2.5:3);need(price>p.gap,'请核对成交价与 ATR');
           p.risk=qty*p.gap;p.high=price;p.net=0;
@@ -70,6 +74,10 @@ export function replay(db,now=Date.now()){
         p.net+=qty*price-fee-cost;p.qty-=qty;p.basis-=cost;
         if(!p.qty){p.basis=0;if(!book||book===3)p.results.push({net:p.net,r:p.net/p.risk})}
       }
+    }
+    if(book===3&&p.qty&&e.brokerFloor!==undefined){
+      need(positive(e.brokerFloor)&&e.brokerFloor>=trigger(p)-1e-6,'已确认保护价不可下移');
+      p.floor=Math.max(p.floor||0,e.brokerFloor);
     }
     rows.push({...e,protectedAt:p.qty&&p.gap?trigger(p):null,left:p.qty,net:p.net,gap:p.gap,risk:p.risk});
   }

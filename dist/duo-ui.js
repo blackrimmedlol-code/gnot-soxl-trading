@@ -11,6 +11,100 @@ const bj=t=>new Date(t+8*3600000).toISOString().slice(0,19);
 const day=()=>bj(Date.now());
 const notify=m=>{$('alert').textContent=m;$('alert').hidden=!m};
 let db={schema:'duo-4',events:[]},raw=null,frozen=false,oldRisk='';
+import {assess,labels,proofValid,auditFill,rounds} from './assets.js';
+let ticket=null,candidate=null,checkDay='';
+const checked=k=>field('trade',k).checked;
+function clearChecks(){
+  for(const k of ['quote','events','accept','override'])field('trade',k).checked=false;
+}
+function protocol({pos,c,last,status,rest,soldDay,ok}){
+  const tradingDate=c.day+'/'+last;
+  if(checkDay!==tradingDate){
+    clearChecks();checkDay=tradingDate;
+    $('proof').reset();
+  }
+  const q=field('trade','quote');
+  q.disabled=!c.regular||c.minute!==570;
+  if(q.disabled)q.checked=false;
+  const get=k=>number('trade',k);
+  const input={
+    cash:get('cash'),equity:get('equity'),price:get('price'),atr:get('atr'),resistance:get('resistance'),
+    shape:{day:val('trade','day'),prior:get('prior'),low:get('low'),close:get('close'),ema:get('ema')},
+    funding:val('trade','funding'),setup:val('trade','setup'),accept:checked('accept'),quote:checked('quote'),
+    events:checked('events'),override:checked('override'),source:manual?'手动':'收盘快照',
+    held:pos.qty,soldToday:soldDay===c.day,conflict:frozen?'本机记录异常':oldRisk,
+    pause:rest&&(!last||last<rest)?'连亏休息至 '+rest+' 收盘':'',pending:status
+  };
+  const result=assess(input),{state,size,room,tight,qty,checks}=result;
+  candidate={input,state,qty,size,room};
+  $('verdict').textContent=state;
+  $('verdict').dataset.state=state;
+  const issue=checks.find(x=>x.state===state);
+  $('action').textContent=pos.qty?(ok?'持仓中 · 保护已核对':'持仓中 · 待核对保护单'):
+    state==='PASS'?'可按计划开仓 · 最多 '+qty+' 股':state==='BLOCKED'?'禁止新增风险':'等待核对';
+  $('why').textContent=pos.qty?'余股 '+pos.qty+' 股 · 暂停新增，仍可登记减仓或退出':
+    state==='PASS'?'下单前冻结审核，成交后确认保护单。':issue.detail;
+  $('steps').replaceChildren(...checks.map(({state,detail},i)=>{
+    const a=document.createElement('article');
+    const title=document.createElement('b'),letter=document.createElement('i'),tag=document.createElement('em'),desc=document.createElement('p');
+    letter.textContent='ASSETS'[i];letter.dataset.state=state;
+    tag.textContent={PASS:'通过',BLOCKED:'拦截',REVIEW:'复核'}[state];
+    title.append(letter,labels[i],tag);desc.textContent=detail;a.append(title,desc);return a;
+  }));
+  $('space').textContent=room===null?'—':num(room)+' R';
+  $('permitted').textContent=qty+' 股';
+  $('milestones').textContent=size?[1,2,3].map(i=>usd(input.price+i*size.gap)).join(' / '):'—';
+  $('acceptText').textContent='接受计划毛风险 '+(size?usd(size.risk):'（待测算）')+'，不撤销或放宽保护';
+  $('exception').hidden=!tight;
+  $('carry').disabled=state!=='PASS';
+  $('jump').textContent=pos.qty?(ok?'查看持仓管理 ↓':'核对保护单 ↓'):'核对开仓条件 ↓';
+  $('jump').onclick=()=>{
+    if(!pos.qty)$('tools').open=true;
+    $(pos.qty?(ok?'protect':'verify'):'tools').scrollIntoView();
+  };
+}
+function fillHint(){
+  const buy=val('fill','side')==='buy'&&val('fill','book')==='3';
+  const extra=buy&&replay(db).positions[3].qty>0;
+  const hint=$('auditHint');hint.hidden=!buy;
+  const manualEntry=extra||!ticket;
+  hint.textContent=extra?'已持有主动仓。仅可如实补录违规加仓，初始 R 和止损距离不重置。':
+    ticket?'事前审核已冻结 · 北京 '+bj(ticket.at).replace('T',' ')+' · 最多 '+ticket.qty+' 股。按实际成交时间保存。':
+    '未冻结事前审核。仅限补录已发生的交易，按偏离处理。';
+  $('deviate').hidden=!buy||!manualEntry;
+  field('fill','atr').readOnly=!!(buy&&ticket);
+  if(extra)field('fill','atr').disabled=true;
+}
+function quality(rows){
+  const list=rounds(rows).filter(r=>r.status),all=list.filter(r=>!r.legacy);
+  const group=key=>all.filter(r=>r.status===key);
+  const good=group('合规'),bad=group('违规'),pending=group('待核对');
+  const count=tag=>all.filter(r=>r.flags.has(tag)).length;
+  const meanR=arr=>arr.length?num(arr.reduce((s,r)=>s+r.r,0)/arr.length)+' R':'—';
+  const meanNet=arr=>arr.length?usd(arr.reduce((s,r)=>s+r.net,0)/arr.length):'—';
+  const run=all.reduce((n,r)=>r.status==='合规'?n+1:0,0);
+  const avg=sign=>{const a=all.filter(r=>r.r*sign>0);return a.reduce((s,r)=>s+r.r,0)/a.length};
+  const cells=[['合规率',pct(good.length/all.length)],['保护核验完成率',pct(all.filter(x=>x.covered).length/all.length)],
+    ['连续合规',run+' / 30'],['合规平均收益',meanR(good)],['违规平均收益',meanR(bad)],['平均盈利 R / 亏损 R',num(-avg(1)/avg(-1))]];
+  $('score').innerHTML='<div class="scores">'+cells.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
+    '<progress max="30" value="'+Math.min(30,run)+'" aria-label="连续合规笔数"></progress>'+
+    '<p>V7 已平仓 '+all.length+' 笔 · 合规 '+good.length+' · 违规 '+bad.length+' · 待核对 '+pending.length+' · 历史未评 '+(list.length-all.length)+'</p>'+
+    '<p>新增融资 '+count('新增融资')+' · 放宽止损 '+count('放宽止损')+' · 撤销保护 '+count('撤销保护')+' · 追涨 '+count('追涨')+' · 违规加仓 '+count('违规加仓')+' 笔</p>'+
+    table(['执行结果','盈利','亏损','持平','平均净损益'],[good,bad,pending].map((a,i)=>[['合规','违规','待核对'][i],a.filter(x=>x.net>0).length,a.filter(x=>x.net<0).length,a.filter(x=>x.net===0).length,meanNet(a)]))+
+    '<p>仅统计 V7 已平仓 SOXL。各次变动前均有有效保护核验才计完成。偏离按整笔归类，行为依赖实际登记与标签。</p>';
+  if(!all.length)return;
+  const details=document.createElement('details');
+  details.innerHTML='<summary>逐笔核对记录</summary>';
+  for(const r of all.slice().reverse()){
+    const line=document.createElement('p');
+    line.textContent=bj(Date.parse(r.at)).slice(0,10)+' · '+r.status+' · '+usd(r.net)+' / '+num(r.r)+'R · 保护 '+r.verified+'/'+r.required+
+      (r.plan?' · 批准上限 '+r.plan.qty+' 股 · 初始参考 '+usd(r.plan.size?.stop)+' · 空间 '+num(r.plan.room)+'R':'')+
+      (r.flags.size?' · '+[...r.flags].join('、'):'');
+    details.append(line);
+  }
+  $('score').append(details);
+}
+
 function old(){
   try{
     const {state,error}=loadStorage();
@@ -30,7 +124,7 @@ async function save(next){
     replay(next);series(next.days??[]);
     const str=JSON.stringify(next);
     if(raw)localStorage.setItem(KEY+'-previous',raw);
-    localStorage.setItem(KEY,str);raw=str;db=next;render();
+    localStorage.setItem(KEY,str);raw=str;db=next;ticket=null;clearChecks();render();adjust();
   };
   return navigator.locks? navigator.locks.request(KEY,write):write();
 }
@@ -84,33 +178,65 @@ function adjust(){
   if(peak)field('fill','book').value=val('fill','side')==='peak'&&replay(db).positions[0].qty?'0':'3';
   for(const name of ['qty','fee','book'])field('fill',name).disabled=peak;
   field('fill','atr').disabled=val('fill','side')!=='buy'||!['0','3'].includes(val('fill','book'));
+  fillHint();
 }
 $('fill').onchange=adjust;
 $('carry').onclick=()=>{
-  $('fill').reset();field('fill','time').value=day();
-  for(const k of ['price','atr'])field('fill',k).value=val('trade',k);
-  adjust();$('saved').textContent='仅带入参考价和 ATR，请核对实际成交时间、均价、费用及股数。';
+  update();
+  if(candidate.state!=='PASS')return;
+  const at=Date.now();
+  if(assess(candidate.input,at).state!=='PASS')return update();
+  ticket={...candidate,at};
+  $('fill').reset();
+  field('fill','time').value='';
+  field('fill','price').value=ticket.input.price;
+  field('fill','atr').value=ticket.input.atr;
+  field('fill','qty').value=ticket.qty;
+  field('fill','tag').value='按计划';
+  adjust();$('saved').textContent='仅本页暂存。成交后填入北京时间、实际均价、数量与费用。';
+  location.hash='journal';requestAnimationFrame(()=>$('auditHint').scrollIntoView());
 };
 $('fill').onsubmit=async e=>{
   e.preventDefault();
   const n=k=>number('fill',k),s=k=>val('fill',k),side=s('side'),peak=['peak','raise'].includes(side);
   try{
     const event={book:n('book'),side,price:n('price'),qty:peak?0:n('qty'),fee:peak?0:n('fee'),at:new Date(s('time')+'+08:00').toISOString(),note:s('note'),tag:s('tag'),reason:n('book')===3&&side==='sell'?s('reason'):null,atr:[0,3].includes(n('book'))&&side==='buy'?n('atr'):null};
+    if(event.book===3){
+      const p=active();
+      if(p.qty&&proofValid(db.proof,token(),p.qty,trigger(p)))event.proofBefore=db.proof;
+      if(side==='buy'){
+        const extra=replay(db).positions[3].qty>0;
+        const plan=extra?null:ticket;
+        const issues=auditFill(plan,event);
+        if(extra){
+          if(['新增融资','追涨','放宽止损'].includes(event.tag))issues.push(event.tag);
+          event.extra=true;event.tag='违规加仓';event.atr=null;
+        }
+        if(!plan&&!field('fill','exception').checked)throw Error('请先冻结计划，或勾选偏离后补录真实成交。');
+        if(plan&&issues.length&&!confirm(issues.join('、')+'。仅按违规交易如实记录？'))return;
+        event.audit={version:7,plan,issues};
+      }
+    }
     if(event.book===0&&side==='buy')throw Error('旧 SOXX 主动仓仅支持维护、退出和备份恢复');const next={...db,events:[...db.events,event]};
     replay(next);series(next.days??[]);
     if(!confirm('确认记录 '+books[event.book]+' · '+names[actions.indexOf(side)]+' '+usd(event.price)+(peak?'':' × '+event.qty+' 股')+'？仅记账，不会下单。'))return;
-    await save(next);
+    await save({...next,proof:null,cleared:false});
+    $('proof').reset();
     $('fill').reset();field('fill','time').value=day();adjust();$('saved').textContent='已保存。请立即核对券商余股及保护单。';
     if(event.book===3)$('saved').textContent+=' SOXL 剩余 '+replay(db).positions[3].qty+' 股。';for(const key of ['cash','equity'])field('trade',key).value='';
     update();
+    if(event.book===3&&active().qty){
+      location.hash='workspace';requestAnimationFrame(()=>$('verify').scrollIntoView());
+    }
   }catch(err){$('saved').textContent=err.message}
 };
 function rowText(r){
-  return [bj(Date.parse(r.at)).replace('T',' '),books[r.book],names[actions.indexOf(r.side)],r.price,r.qty||'—',r.fee,r.left,r.atr??'—',r.risk?usd(r.risk):'—',r.reason||'—',r.protectedAt?usd(r.protectedAt):'—',r.tag||'—',r.note];
+  return [bj(Date.parse(r.at)).replace('T',' '),books[r.book],names[actions.indexOf(r.side)],r.price,r.qty||'—',r.fee,r.left,r.atr??'—',r.risk?usd(r.risk):'—',r.reason||'—',r.protectedAt?usd(r.protectedAt):'—',r.tag||'—',r.audit?.version===7?(r.audit.issues?.join('、')||'事前通过'):'—',r.proofBefore?usd(r.proofBefore.stop):'—',r.note];
 }
-const headers=['北京时间','分账','事件','价格','股数','费用','余股','ATR','初始 1R','退出原因','参考保护','标签','备注'];
+const headers=['北京时间','分账','事件','价格','股数','费用','余股','ATR','初始 1R','退出原因','参考保护','标签','事前审核','变动前保护','备注'];
 function render(){
   const {positions,rows}=replay(db),r=positions[3].results;
+  quality(rows);
   $('positions').innerHTML=positions.map((p,i)=>'<div class="card"><small>'+books[i]+'</small><h2>'+p.qty+' 股</h2><p>'+(p.qty?'含费均价 '+usd(p.basis/p.qty):'暂无持仓')+'</p>'+((i===3||!i)&&p.qty?'<p>距离 '+usd(p.gap)+' · 参考触发 '+usd(trigger(p))+'<br>已录高点 '+usd(p.high)+' · 初始 1R '+usd(p.risk)+'</p>':'')+'</div>').join('');
   const sum=r.reduce((a,x)=>a+x.net,0),avg=r.reduce((a,x)=>a+x.r,0)/r.length;
   $('stats').innerHTML='<div class="big">'+(r.length?usd(sum):'—')+'</div><p>已实现净损益 · 已扣录入费用</p><div class="line">平仓笔数<strong>'+r.length+'</strong></div><div class="line">胜率<strong>'+(r.length?(r.filter(x=>x.net>0).length/r.length*100).toFixed(1)+'%':'—')+'</strong></div><div class="line">平均每笔<strong>'+(r.length?avg.toFixed(2)+' R':'—')+'</strong></div>';
@@ -129,10 +255,10 @@ function render(){
 }
 function download(content,ext){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:ext==='json'?'application/json':'text/csv;charset=utf-8'}));
-  a.download='GNOT-V4-'+day().slice(0,10)+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  a.download='GNOT-V7-'+day().slice(0,10)+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
 $('export').onclick=()=>download(raw??JSON.stringify(db),'json');
-$('csv').onclick=()=>download('\ufeff'+[headers,...replay(db).rows.map(rowText)].map(r=>r.map(v=>{
+$('csv').onclick=()=>download('\ufeff'+[[...headers,'ASSETS 快照','保护核验快照'],...replay(db).rows.map(r=>[...rowText(r),JSON.stringify(r.audit??null),JSON.stringify(r.proofBefore??null)])].map(r=>r.map(v=>{
   const t=String(v);return '"'+(/^[\s]*[+=@-]/.test(t)?"'":'')+t.replaceAll('"','""')+'"';
 }).join(',')).join('\r\n'),'csv');
 $('restore').onchange=async e=>{
@@ -140,12 +266,12 @@ $('restore').onchange=async e=>{
   try{
     if(f.size>10*1024*1024)throw Error('文件超过 10 MB');
     const next=JSON.parse(await f.text());replay(next);series(next.days??[]);
-    if(confirm('用备份中的 '+next.events.length+' 条事件覆盖此浏览器 V4 的 '+db.events.length+' 条事件？请先另存当前 JSON。旧版记录不会变动。'))await save({...next,proof:null,cleared:false});
+    if(confirm('用备份中的 '+next.events.length+' 条事件覆盖此浏览器 的 '+db.events.length+' 条事件？请先另存当前 JSON。旧版记录不会变动。'))await save({...next,proof:null,cleared:false});
   }catch(err){alert(err.message)}finally{e.target.value=''}
 };
 $('undo').onclick=async()=>{
   if(!db.events.length||!confirm('仅在误录时撤回最后一条，建议先备份。是否撤回？'))return;
-  try{await save({...db,events:db.events.slice(0,-1)})}catch(e){alert(e.message)}
+  try{await save({...db,events:db.events.slice(0,-1),proof:null,cleared:false})}catch(e){alert(e.message)}
 };
 $('print').onclick=()=>window.print();
 
@@ -170,7 +296,7 @@ function review(){
 }
 function dashboard(pos,issue,o,c){
  const last=latestCloseDay(),next=last&&nextTradingDay(last),rows=db.days??[],nav=number('trade','equity'),cash=number('trade','cash');
- if(autoDay!==last&&data){if(!manual)for(const k of ['atr','day','close','prior','low','ema'])field('trade',k).value='';data=null;$('feed').textContent='新交易日已结束，需重新同步';$('quotes').replaceChildren()}
+ if(autoDay!==last&&data){for(const k of ['atr','day','close','prior','low','ema'])field('trade',k).value='';manual=false;data=null;$('feed').textContent='新交易日已结束，需重新同步';$('quotes').replaceChildren()}
  const cur=rows.at(-1),dd=series(rows).at(-1)?.draw;
  const info=signal(o),ready=info.startsWith('形态符合'),pending=/等待|补全/.test(info);
  const missed=next===c.day&&c.minute>570;
@@ -180,7 +306,7 @@ function dashboard(pos,issue,o,c){
  $('action').textContent=label;
  $('why').textContent=alert?(oldRisk||'请核对本机记录、净值和现金'):pos.qty?(replay(db).positions[0].qty?'旧 SOXX 主动仓 ':'SOXL 主动仓 ')+pos.qty+' 股，持仓期间不重复开仓。':info;
  $('next').innerHTML=(month?'<a href="#monthly">月末信号已到期核对 · 查看底仓 →</a>　':'')+(next?'信号对应美东 '+next+' 开盘':'请核对交易日历')+(manual?' · 手动输入':'');
- if(opened!==label){$('tools').open=!pos.qty&&(pending||ready&&!missed);opened=label}
+ if(opened!==label){if(!opened||pos.qty)$('tools').open=!pos.qty&&(pending||ready&&!missed);opened=label}
  const p=replay(db).positions;
  const amounts=data?[p[1].qty*data.SOXX.at(-1).close,p[2].qty*data.GLD.at(-1).close,p[3].qty*data.SOXL.at(-1).close,p[0].qty*data.SOXX.at(-1).close]:[];
  const total=amounts.reduce((v,x)=>v+x,0),equity=nav>0?nav:cur?.nav;
@@ -188,9 +314,15 @@ function dashboard(pos,issue,o,c){
  $('assets').innerHTML='<div class="row">'+cards.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><p>只含 V4 起本机记录 · 最近收盘 '+(cur?.date||'未登记')+'　<a href="#journal">登记净值 →</a></p>';
  $('allocation').innerHTML='<h2>本机持仓 · 按收盘估值</h2><div class="row">'+[1,2,3,0].map((j,i)=>'<div>'+books[j]+'<b>'+p[j].qty+' 股</b>'+usd(amounts[i])+'　'+pct(amounts[i]/equity)+'</div>').join('')+'</div>'+(amounts.length&&equity>0?'<div class="bar">'+[...amounts,Math.max(0,equity-total)].map(v=>'<span style="flex:'+v+'"></span>').join('')+'</div>灰色为未归入上述持仓的净值，非可用现金。':'');
  $('protect').hidden=!pos.qty;
- const key=[last,db.events.length,pos.qty,pos.high,pos.floor].join('/');
+ const key=[last,db.events.length,pos.qty,pos.high,pos.floor,pos.basis,pos.gap].join('/');
  if(pos.qty&&stamp!==key){
-  stamp=key;$('protect').innerHTML='<h2>'+ (p[0].qty?'旧 SOXX':'SOXL')+' · '+pos.qty+' 股主动仓</h2><p>含费均价 '+usd(pos.basis/pos.qty)+'　初始距离 '+usd(pos.gap)+'　已录高点 '+usd(pos.high)+'　参考触发 '+usd(trigger(pos))+'</p>'+['券商保护单有效','股数与主动仓一致','保护未放宽，余股已覆盖'].map(t=>'<label><input type="checkbox">'+t+'</label>').join('')+'<p>本次人工核对，刷新后清空</p><a href="#journal">更新高点、上移保护或卖出 →</a>';
+  stamp=key;
+  const first=db.events.findLast(e=>e.book===3&&e.side==='buy'&&!e.extra);
+  const levels=!p[0].qty&&first?[1,2,3].map(i=>first.price+i*pos.gap):[];
+  const stage=levels.filter(x=>pos.high>=x-1e-8).length;
+  $('protect').innerHTML='<h2>'+ (p[0].qty?'旧 SOXX':'SOXL')+' · '+pos.qty+' 股主动仓</h2><p>含费均价 '+usd(pos.basis/pos.qty)+'　初始距离 '+usd(pos.gap)+'　已录高点 '+usd(pos.high)+'　参考触发 '+usd(trigger(pos))+'</p>'+
+    (levels.length?'<p>'+levels.map((x,i)=>'+'+(i+1)+'R '+usd(x)).join('　')+'</p><p class="hint">按已录高点 · '+['等待 +1R，维持保护','已到 +1R，复核趋势，不自动保本','已到 +2R，可自主减仓','已到 +3R，继续跟踪余股'][stage]+'</p>':'')+
+    '<a href="#journal">更新高点、上移保护或卖出 →</a>';
  }
  review();
  riskView(pos,c,last,dd,equity,amounts);
@@ -205,13 +337,20 @@ $('snap').onsubmit=async e=>{
  days.sort((a,b)=>a.date.localeCompare(b.date));await save({...db,days});$('snap').reset();
  }catch(err){alert(err.message)}
 };
-$('trade').addEventListener('input',e=>{if(!['price','equity','cash'].includes(e.target.name)){manual=true;update()}});
+$('trade').addEventListener('input',e=>{
+ const k=e.target.name;
+ if(e.target.type!=='checkbox'){
+   if(['day','low','close','ema','prior','atr'].includes(k))manual=true;
+   for(const name of ['quote','accept','override'])field('trade',name).checked=false;
+ }
+ ticket=null;update();fillHint();
+});
 $('copy').onclick=async()=>{
  if(!$('qty').textContent.endsWith(' 股')||$('qty').textContent==='0 股')return alert('尚无有效测算');
  try{await navigator.clipboard.writeText('仅作测算，需另核信号、时段与风险 · SOXL '+$('qty').textContent+'　参考买价 '+val('trade','price')+'　跟踪金额 '+$('gap').textContent+'　风险 '+$('risk').textContent);$('copy').textContent='已复制'}catch{alert('剪贴板不可用，请手动复制')}
 };
 async function sync(){
- $('sync').disabled=true;
+ $('sync').disabled=true;clearChecks();ticket=null;fillHint();
  try{
  const r=await fetch('./daily.json',{cache:'no-store'});const d=await r.json(),last=latestCloseDay();
  if(!['SOXX','GLD','SOXL'].every(k=>valid(d[k],last)&&d[k].length===d.SOXX.length&&d[k].every((x,i)=>x.day===d.SOXX[i].day&&Number.isFinite(x.high)&&x.high>=x.close)))throw Error();
@@ -233,14 +372,33 @@ $('sync').onclick=sync;
 import {guard,sim,stress} from './lab.js';
 const num=x=>Number.isFinite(x)?x.toFixed(2):'—';
 const table=(heads,rows)=>'<div class="scroll"><table>'+[heads,...rows].map((row,i)=>'<tr>'+row.map(t=>i?'<td>'+t+'</td>':'<th>'+t+'</th>').join('')+'</tr>').join('')+'</table></div>';
-const token=()=>JSON.stringify([marketClock().day,latestCloseDay(),db.events.filter(e=>e.book===0||e.book===3).at(-1),db.events.length]);
+const token=(source=db)=>{
+ const positions=replay(source).positions,p=positions[0].qty?positions[0]:positions[3],e=source.events.findLast(e=>e.book===0||e.book===3);
+ return JSON.stringify([marketClock().day,latestCloseDay(),source.events.length,e?.at,e?.side,p.qty,p.high,p.gap,p.floor]);
+};
 const active=()=>{const p=replay(db).positions;return p[0].qty?p[0]:p[3]};
 function task(fn){return async e=>{e.preventDefault();try{await fn(e)}catch(err){alert(err.message)}}}
 $('proof').onsubmit=task(async()=>{
  const p=active(),qty=number('proof','size'),stop=number('proof','stop');
  if(!qty||qty!==p.qty||!(stop>=trigger(p)-.000001))throw Error('余股与有效保护数量不符，或券商保护价偏低。请检查实际委托。');
- await save({...db,proof:{token:token(),qty,stop,time:Date.now()}});$('proof').reset();
+ if(db.proof?.token===token()&&stop<db.proof.stop)throw Error('保护价不能低于上次核验值');
+ const proof={version:7,token:token(),qty,stop,time:Date.now(),session:val('proof','session'),duration:val('proof','duration'),checked:field('proof','checked').checked};
+ if(!proofValid(proof,token(),p.qty,trigger(p)))throw Error('请逐项完成核验');
+ const idx=db.events.findLastIndex(e=>e.book===3||e.book===0);
+ const events=db.events.slice();
+ if(events[idx].book===3){
+   const prior=events[idx].brokerFloor||0;
+   if(stop<prior)throw Error('保护价不得低于已确认保护价');
+   events[idx]={...events[idx],brokerFloor:stop};
+ }
+ const next={...db,events};
+ proof.token=token(next);
+ await save({...next,proof});$('proof').reset();
 });
+$('proof').oninput=()=>{
+ const session=val('proof','session'),duration=val('proof','duration');
+ $('coverage').textContent=(session&&!session.startsWith('全时段')?'注意，未确认夜盘覆盖。':'')+(duration==='当日有效'?'当日有效不会自动延续到下个交易日。':'')+'以券商实际委托为准，限价止损可能不成交。';
+};
 $('agenda').onsubmit=task(async()=>{
  const when=val('agenda','when'),what=val('agenda','what');
  await save({...db,agenda:[...(db.agenda||[]),{when,what}]});$('agenda').reset();
@@ -254,13 +412,13 @@ function candle(a,p){
 }
 function riskView(pos,c,last,dd,equity,amounts){
  const {positions:p,rows}=replay(db),r=guard(p[3].results,dd),sold=rows.findLast(e=>e.book===3&&e.side==='sell'),proof=db.proof;
- const ok=pos.qty&&proof?.token===token()&&proof.qty===pos.qty&&Number(proof.stop)>=trigger(pos)-1e-6;
+ const ok=proofValid(proof,token(),pos.qty,trigger(pos));
  $('verify').hidden=!pos.qty||!!ok;
  const due=(Array.isArray(db.agenda)?db.agenda:[]).filter(a=>typeof a?.when==='string'&&typeof a.what==='string').filter(a=>a.when>=c.day).sort((a,b)=>a.when.localeCompare(b.when));
  $('dates').textContent=due.map(x=>x.when+' '+x.what).join(' · ')||'尚未录入事件';
  const status=[];
  if(pos.qty&&!ok)status.push('保护单待确认 · 核对 '+pos.qty+' 股');
- if(db.cleared!==true)status.push('旧仓、融资及未成交单待核对');
+ if(db.cleared!==true||db.clearedFor!==last)status.push('旧仓、融资及未成交单待核对');
  const history=db.days||[];
  if(!last||history.at(-1)?.date!==last)status.push('收盘净值待更新');
  if(history.some((x,i)=>i&&nextTradingDay(history[i-1].date)!==x.date))status.push('净值记录缺少交易日，请补录');
@@ -272,29 +430,31 @@ function riskView(pos,c,last,dd,equity,amounts){
  if(rest&&(!last||last<rest))status.push('连亏休息至 '+rest+' 收盘');
  if(r.level!=='常规观察'&&db.reviewed!==reviewKey)status.push(r.level+' · 连亏 '+r.losses+' 笔，回撤 '+pct(dd));
  if(status.length){$('action').textContent=status[0];$('why').textContent=status.slice(1).join(' · ')||'先完成核对，再考虑新增。'}
+ protocol({pos,c,last,status,rest,soldDay,ok});
  $('guard').classList.toggle('warn',!!status.length);
  $('copy').disabled=!!pos.qty||!!oldRisk||frozen||!$('qty').textContent.endsWith(' 股')||$('qty').textContent==='0 股';
  $('copy').textContent='复制理论测算 · 非开仓许可';
  const exposure=amounts.length?amounts[0]+amounts[3]+3*amounts[2]:NaN;
  $('scenario').textContent='半导体单日等效敞口 '+usd(exposure)+'（净值 '+pct(exposure/equity)+'）。模拟损失 '+usd((exposure*Number($('shock').value)+amounts[1]*Number($('goldShock').value))/100)+'。按已录持仓线性近似，不计止损、跳空及跟踪差异。';
  let html='<small>风险复核　/　仅作提示 · 不修改 V5.2 仓位</small><p>连续亏损 '+r.losses+' 笔　已录回撤 '+pct(dd)+'　'+r.level+'。连亏 2 笔或回撤 9% 建议暂停，回撤 6% 建议半档。复盘后再评估，数据不全时不推定安全。</p>';
- if(ok)html+='<b>已手动确认 '+pos.qty+' 股 · '+usd(Number(proof.stop))+' · 北京 '+bj(Number(proof.time)).slice(0,16)+'</b> <button id="resetProof">重新核对</button>';
+ if(ok)html+='<b id="proofText"></b> <button id="resetProof">重新核对</button>';
  if(data){
  const a=data.SOXX,x=a.at(-1),l=data.SOXL,z=l.at(-1);
  html+='<p>SOXX · '+(x.close<=x.ema?'均线下方':x.ema>a.at(-21).ema?'上升趋势':'反弹观察')+'　收复前低 '+(x.low<=a.at(-2).low&&x.close>a.at(-2).low?'是':'否')+'　20 日突破 '+(x.close>Math.max(...a.slice(-21,-1).map(t=>t.high))?'是':'否')+'</p>';
  html+='<details '+(p[3].qty?'open':'')+'><summary>SOXL 日线 · 前 20 日高点 '+usd(Math.max(...l.slice(-21,-1).map(t=>t.high)))+'</summary>'+candle(l,p[3])+'<p>收盘 '+usd(z.close)+'　前一日高点 '+usd(l.at(-2).high)+'　上方 1 ATR '+usd(z.close+z.atr)+(p[3].qty?'　蓝虚线成本，橙虚线参考保护，浮动 '+num((p[3].net+p[3].qty*z.close-p[3].basis)/p[3].risk)+' R':'')+'</p></details>';
  }
- html+='<button id="resetOld" class="light">'+(db.cleared?'重查旧仓':'确认旧仓已隔离且无融资冲突')+'</button>';
+ html+='<button id="resetOld" class="light">'+(db.cleared&&db.clearedFor===last?'重查旧仓':'确认旧仓已隔离且无融资冲突')+'</button>';
  if(r.level!=='常规观察'&&db.reviewed!==reviewKey)html+='<button id="ack">记录风险复盘</button>';
- html+='<button id="fast" class="light">'+(pos.qty?'登记卖出':'登记买入')+'</button>';
+ html+='<button id="fast" class="light">'+(pos.qty?'登记卖出':'核对开仓条件')+'</button>';
  if(p[3].qty)html+='<button id="lift" class="light">上移保护</button>';
  $('guard').innerHTML=html+'<p id="due"></p>';
+ if(ok)$('proofText').textContent='已手动核对 '+pos.qty+' 股 · '+usd(proof.stop)+' · '+proof.session+' · '+proof.duration+' · 北京 '+bj(proof.time).slice(0,16);
  $('due').textContent=due.length?'下一事件 · '+due[0].when+' '+due[0].what:'';
- $('resetOld').onclick=task(async()=>{if(db.cleared||confirm('已核对旧仓、负债与挂单？若仍有融资或冲突，不要确认。'))await save({...db,cleared:!db.cleared})});
+ $('resetOld').onclick=task(async()=>{const clear=db.cleared&&db.clearedFor===last;if(clear||confirm('已核对旧仓、负债与挂单？若仍有融资或冲突，不要确认。'))await save({...db,cleared:!clear,clearedFor:last})});
  if($('resetProof'))$('resetProof').onclick=task(()=>save({...db,proof:null}));
  if($('ack'))$('ack').onclick=task(async()=>{const text=prompt('记录风险原因和后续措施，至少十字。只登记复核，不解除券商限制。');if(text?.trim().length>=10)await save({...db,reviewed:reviewKey,reviews:[...(db.reviews||[]),{text,time:Date.now()}]})});
  function quick(side){$('fill').reset();field('fill','side').value=side;field('fill','book').value=p[0].qty?'0':'3';field('fill','time').value=day();adjust();location.hash='journal';requestAnimationFrame(()=>$('fill').scrollIntoView())}
- $('fast').onclick=()=>quick(pos.qty?'sell':'buy');if($('lift'))$('lift').onclick=()=>quick('raise');
+ $('fast').onclick=()=>pos.qty?quick('sell'):$('jump').click();if($('lift'))$('lift').onclick=()=>quick('raise');
  compare();
 }
 $('shock').oninput=$('goldShock').oninput=update;
@@ -356,7 +516,7 @@ $('broker').onchange=task(async e=>{
  if(!Number.isFinite(t)||t>Date.now()||Date.now()-t>300000||!Number.isFinite(a.usd)||a.usd<=0)throw Error('请使用五分钟内的有效快照');
  const labels=['SOXX','GLD','SOXL'].map((s,i)=>{const q=a.qty[s];if(!Number.isFinite(q))throw Error('持仓无效');return s+' '+q+' 股，差额 '+(q-[p[0].qty+p[1].qty,p[2].qty,p[3].qty][i])});
  $('balances').textContent='北京 '+bj(t)+' · '+usd(a.usd)+' · '+labels.join(' / ');
- if(confirm('仅将快照净值带入测算？持仓差异请人工复核。')){field('trade','equity').value=a.usd;update()}
+ if(confirm('仅将快照净值带入测算？持仓差异请人工复核。')){field('trade','equity').value=a.usd;ticket=null;clearChecks();update();fillHint()}
 });
 $('previous').onclick=()=>{const v=localStorage.getItem(KEY+'-previous');if(v)download(v,'json');else alert('没有上个版本')};
 async function cryptKey(salt){
@@ -377,4 +537,7 @@ $('unlock').onchange=task(async e=>{
  const next=JSON.parse(new TextDecoder().decode(plain));replay(next);series(next.days||[]);
  if(confirm('恢复 '+next.events.length+' 条事件并覆盖现有新账本？请先备份。'))await save({...next,proof:null,cleared:false})
 });
-field('fill','time').value=day();adjust();navigate();render();setInterval(update,30000);sync();
+field('fill','time').value=day();adjust();navigate();render();let renderedMinute=Math.floor(Date.now()/60000);
+setInterval(()=>{const minute=Math.floor(Date.now()/60000);if(renderedMinute!==minute){renderedMinute=minute;update()}},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+sync();
