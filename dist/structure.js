@@ -73,10 +73,12 @@ export function ceiling(target,gap,r){
   const v=Math.floor((target-gap*r)*100+1e-8)/100;
   return v>gap?v:null;
 }
-export function snapshot({source,period,price,atr,resistance,reason,position,equity,cash,last}){
+export function snapshot({source,period,price,atr,resistance,reason,position,equity,cash,last,dailyClose}){
   const held=position?.qty>0;
   const typed=positive(price)&&!held;
-  const raw=typed?price:source[period]?.close??source[period]?.quote??Object.values(source).find(f=>positive(f?.close))?.close;
+  const official=positive(dailyClose)?dailyClose:source['日线']?.close;
+  const common=Object.values(source).find(f=>positive(f?.close))?.close;
+  const raw=typed?price:official??common??source[period]?.quote;
   const views=Object.fromEntries(periods.map(p=>[p,describe(source[p],raw)]));
   const selected=views[period];
   let gap=null;
@@ -87,7 +89,7 @@ export function snapshot({source,period,price,atr,resistance,reason,position,equ
   const risk=support?raw-support:null;
   const qty=!held&&risk&&positive(equity)&&positive(cash)&&cash<=equity?
     Math.floor(Math.min(equity*.2/(raw*1.0005),cash/(raw*1.0005),equity*.02/risk)+1e-10):null;
-  return {version:1,last,period,views,price:raw??null,reference:typed?'手填参考':'收盘参考',gap,support,stop,qty,
+  return {version:1,last,period,views,price:raw??null,reference:typed?'手填参考':positive(official)?'日线收盘':'日内参考',gap,support,stop,qty,
     resistance:positive(resistance)?resistance:null,reason:reason||'',held,
     caps:[1.5,2].map(r=>ceiling(resistance,gap,r))};
 }

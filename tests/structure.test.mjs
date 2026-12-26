@@ -25,7 +25,7 @@ test('上限向下取分，ATR 距离向上取分，缺值不输出假价格',()
  assert.equal(snapshot({...settings,atr:2.001}).gap,5.01);
  assert.deepEqual(snapshot({...settings,atr:NaN}).caps,[null,null]);
  const s=snapshot({...settings,price:NaN});
- assert.equal(s.reference,'收盘参考');assert.equal(s.qty,128);
+ assert.equal(s.reference,'日内参考');assert.equal(s.qty,128);
  assert.equal(s.stop,33.77);
 });
 test('阶段只用已收盘报价，手填高低点不产生阶段',()=>{
@@ -81,4 +81,13 @@ test('半日市排除 13:00 及之后行情，盘后记录不能填补缺失的�
   incoming.splice(2,1);
   assert.deepEqual(session(day,incoming,8),[]);
  }
+});
+
+test('同一日线收盘价比较所有周期，阶段仍看自身收盘，核价优先',()=>{
+ const input={...settings,price:NaN,dailyClose:38.77,source:{[period]:{...f,close:39.095},'日线':f}};
+ const s=snapshot(input);
+ assert.equal(s.price,38.77);assert.equal(s.reference,'日线收盘');
+ assert.equal(s.views[period].fraction,s.views['日线'].fraction);
+ assert.equal(s.views[period].close,39.095);
+ assert.equal(snapshot({...input,price:39.2}).price,39.2);
 });
