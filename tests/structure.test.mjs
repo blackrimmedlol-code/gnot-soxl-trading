@@ -72,3 +72,13 @@ test('冻结结构随原成交保存，切换周期不改审核，持仓保留�
  assert.deepEqual(rows[0].audit.plan.structure,plan.structure);
  assert.equal(assess({...input,resistance:45.68},at).state,'REVIEW');
 });
+
+test('半日市排除 13:00 及之后行情，盘后记录不能填补缺失的常规 K 线',()=>{
+ for(const day of ['2026-11-27','2026-12-24']){
+  const incoming=bars(8);
+  incoming[7]=[7,38,98,1,40];
+  for(const width of [1,2,8])assert.deepEqual(session(day,incoming,width),session(day,bars(7),width));
+  incoming.splice(2,1);
+  assert.deepEqual(session(day,incoming,8),[]);
+ }
+});

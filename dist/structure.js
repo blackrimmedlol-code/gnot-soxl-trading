@@ -7,7 +7,11 @@ const valid=b=>b&&[b.low,b.high,b.close].every(positive)&&b.low<=b.close&&b.clos
 export const periods=['日线','4小时','1小时','30分钟'];
 export function session(day,rows,step){
   const c=marketClock(day+'T16:00:00Z');
-  if(!c.open||!Array.isArray(rows)||rows.length!==(c.close-570)/30)return [];
+  if(!c.open||!Array.isArray(rows))return [];
+  const count=(c.close-570)/30;
+  // Some feeds include a 13:00 post-market print on a shortened session.
+  rows=rows.filter(row=>!(Array.isArray(row)&&Number.isInteger(row[0])&&row[0]>=count));
+  if(rows.length!==count)return [];
   const out=[];
   for(let i=0;i<rows.length;i++){
     if(!Array.isArray(rows[i]))return [];
