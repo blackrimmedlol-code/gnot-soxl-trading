@@ -154,3 +154,25 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
  #score .scores b{font-size:18px}
 }
 @media(max-width:365px){#steps em{display:none}#steps p{font-size:12px}}
+
+/* SOXL structure, separate from ASSETS verdicts */
+#structure{scroll-margin:12px;margin-bottom:16px}
+.frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:18px 0}
+.frames button{display:grid;grid-template-columns:auto auto;justify-content:space-between;align-items:baseline;text-align:left;background:#f5f8fd;color:var(--ink);border:1px solid var(--line);gap:4px;padding:12px}
+.frames button[aria-pressed=true]{background:#173865;color:white;border-color:#173865}
+.frames strong{font-size:18px}.frames span{grid-column:1/-1;font-size:13px;font-weight:500}
+#structure summary{font-size:13px;padding-bottom:0}
+#structure h3{margin:0 0 6px}
+#landscape{font-size:14px}
+#landscape .split{margin-top:16px;gap:24px}
+#landscape p,#structure details p{font-size:13px;margin:7px 0 12px}
+.track{position:relative;height:12px;margin:18px 6px 6px;border-radius:6px;background:linear-gradient(to right,#b3c4dc 19.1%,#96b8eb 19.1% 38.2%,#618dd0 38.2% 50%,#2457a5 50% 61.8%,#7785bf 61.8% 80.9%,#efba78 80.9%)}
+.track i{position:absolute;top:-5px;transform:translateX(-50%);width:10px;height:22px;border:2px solid white;box-shadow:0 0 0 1px #193760;background:#10213d;border-radius:6px}
+.level{display:grid;grid-template-columns:minmax(0,1fr) auto 72px;align-items:center;gap:8px;border-top:1px solid var(--line);min-height:38px;padding:5px 0}
+.level b,.level span{text-align:right}
+.level span{color:var(--soft)}
+.level.mark{color:var(--blue);background:#eef4ff;padding:5px 7px;border-radius:6px}
+.level button{min-height:34px;font-size:14px;padding:4px 9px;color:var(--blue);background:#eaf1ff}
+#landscape aside{background:#f5f8fd;padding:16px;border-radius:12px}
+#entryLimits,#frozenStructures p{overflow-wrap:anywhere}
+@media(max-width:760px){.frames{grid-template-columns:repeat(2,minmax(0,1fr))}.frames button{padding:9px}.frames strong{font-size:16px}#landscape .split{grid-template-columns:1fr;gap:10px}#structure>.row{flex-wrap:wrap;gap:8px}#landscape aside{padding:12px}.level{font-size:13px;grid-template-columns:minmax(0,1fr) auto 61px}}

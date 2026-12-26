@@ -34,3 +34,30 @@ def bars(s):
  except Exception as e:print('intraday unavailable',s,e);return {}
 if __name__=='__main__':
  pathlib.Path('dist/bars.json').write_text(json.dumps([bars('SOXX'),bars('SOXL')]))
+
+# Separate from the original one-month lab sample. Keep shortened sessions.
+def structure_bars():
+ for host in ('query1','query2'):
+  try:
+   now=dt.datetime.now(zone)
+   start=now-dt.timedelta(days=58)
+   url=(f'https://{host}.finance.yahoo.com/v8/finance/chart/SOXL?interval=30m'
+        f'&period1={int(start.timestamp())}&period2={int(now.timestamp())}&includePrePost=false')
+   with u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=15) as res:
+    r=json.load(res)['chart']['result'][0]
+   if r['meta']['symbol']!='SOXL': continue
+   q=r['indicators']['quote'][0]
+   sessions={}
+   for i,t in enumerate(r['timestamp']):
+    d=dt.datetime.fromtimestamp(t,zone)
+    offset=d.hour*60+d.minute-570
+    if not 0<=offset<390 or offset%30 or d.second: continue
+    b=[q[k][i] for k in ('open','high','low','close')]
+    if not all(x and math.isfinite(x) for x in b): continue
+    sessions.setdefault(str(d.date()),[]).append([offset//30,*b])
+   if sessions: return sessions
+  except Exception as err: print('SOXL structure unavailable',err)
+ return {}
+
+if __name__=='__main__':
+ pathlib.Path('dist/structure.json').write_text(json.dumps(structure_bars(),allow_nan=False))

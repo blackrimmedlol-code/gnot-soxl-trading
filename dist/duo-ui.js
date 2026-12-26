@@ -1,3 +1,4 @@
+import {loadFrames,bindStructure,showStructure,history as structureHistory} from './structure-ui.js';
 import {KEY,books,distance,leverSize,trigger,monthly,signal,replay} from './duo.js';
 import {loadStorage} from './storage.js';
 import {accounting} from './core.js';
@@ -36,7 +37,7 @@ function protocol({pos,c,last,status,rest,soldDay,ok}){
     pause:rest&&(!last||last<rest)?'连亏休息至 '+rest+' 收盘':'',pending:status
   };
   const result=assess(input),{state,size,room,tight,qty,checks}=result;
-  candidate={input,state,qty,size,room};
+  candidate={input,state,qty,size,room,structure:showStructure(input,last,replay(db).positions[3])};
   $('verdict').textContent=state;
   $('verdict').dataset.state=state;
   const issue=checks.find(x=>x.state===state);
@@ -236,7 +237,7 @@ function rowText(r){
 const headers=['北京时间','分账','事件','价格','股数','费用','余股','ATR','初始 1R','退出原因','参考保护','标签','事前审核','变动前保护','备注'];
 function render(){
   const {positions,rows}=replay(db),r=positions[3].results;
-  quality(rows);
+  quality(rows);structureHistory(rows);
   $('positions').innerHTML=positions.map((p,i)=>'<div class="card"><small>'+books[i]+'</small><h2>'+p.qty+' 股</h2><p>'+(p.qty?'含费均价 '+usd(p.basis/p.qty):'暂无持仓')+'</p>'+((i===3||!i)&&p.qty?'<p>距离 '+usd(p.gap)+' · 参考触发 '+usd(trigger(p))+'<br>已录高点 '+usd(p.high)+' · 初始 1R '+usd(p.risk)+'</p>':'')+'</div>').join('');
   const sum=r.reduce((a,x)=>a+x.net,0),avg=r.reduce((a,x)=>a+x.r,0)/r.length;
   $('stats').innerHTML='<div class="big">'+(r.length?usd(sum):'—')+'</div><p>已实现净损益 · 已扣录入费用</p><div class="line">平仓笔数<strong>'+r.length+'</strong></div><div class="line">胜率<strong>'+(r.length?(r.filter(x=>x.net>0).length/r.length*100).toFixed(1)+'%':'—')+'</strong></div><div class="line">平均每笔<strong>'+(r.length?avg.toFixed(2)+' R':'—')+'</strong></div>';
@@ -349,8 +350,11 @@ $('copy').onclick=async()=>{
  if(!$('qty').textContent.endsWith(' 股')||$('qty').textContent==='0 股')return alert('尚无有效测算');
  try{await navigator.clipboard.writeText('仅作测算，需另核信号、时段与风险 · SOXL '+$('qty').textContent+'　参考买价 '+val('trade','price')+'　跟踪金额 '+$('gap').textContent+'　风险 '+$('risk').textContent);$('copy').textContent='已复制'}catch{alert('剪贴板不可用，请手动复制')}
 };
+bindStructure(()=>update());
 async function sync(){
  $('sync').disabled=true;clearChecks();ticket=null;fillHint();
+ const asOf=latestCloseDay();
+ const intraday=fetch('./structure.json',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(6000)}).then(r=>r.json()).catch(()=>null);
  try{
  const r=await fetch('./daily.json',{cache:'no-store'});const d=await r.json(),last=latestCloseDay();
  if(!['SOXX','GLD','SOXL'].every(k=>valid(d[k],last)&&d[k].length===d.SOXX.length&&d[k].every((x,i)=>x.day===d.SOXX[i].day&&Number.isFinite(x.high)&&x.high>=x.close)))throw Error();
@@ -366,7 +370,11 @@ async function sync(){
  }).join('');
  $('feed').textContent='Yahoo Finance · 美东 '+last+' 收盘快照 · 仅刷新已发布数据';
  }catch{data=null;if(!manual)for(const k of ['atr','day','close','prior','low','ema'])field('trade',k).value='';$('quotes').replaceChildren();$('feed').textContent='日线缺失或过期，请展开手动核对。'}
- finally{$('sync').disabled=false;update()}
+ finally{
+   const raw=await intraday;
+   loadFrames(data?.SOXL||[],raw,asOf);
+   $('sync').disabled=false;update()
+ }
 }
 $('sync').onclick=sync;
 import {guard,sim,stress} from './lab.js';
