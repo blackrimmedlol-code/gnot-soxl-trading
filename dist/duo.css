@@ -176,3 +176,64 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
 #landscape aside{background:#f5f8fd;padding:16px;border-radius:12px}
 #entryLimits,#frozenStructures p{overflow-wrap:anywhere}
 @media(max-width:760px){.frames{grid-template-columns:repeat(2,minmax(0,1fr))}.frames button{padding:9px}.frames strong{font-size:16px}#landscape .split{grid-template-columns:1fr;gap:10px}#structure>.row{flex-wrap:wrap;gap:8px}#landscape aside{padding:12px}.level{font-size:13px;grid-template-columns:minmax(0,1fr) auto 61px}}
+
+/* Portfolio overview */
+#assets{background:linear-gradient(112deg,#10233f,#204778);padding-block:20px}
+#assets .light{min-height:38px;padding:8px 14px}
+#assets p{margin:8px 0 0;font-size:13px}
+#assets #exposureInfo{color:#bcd0ed;margin-top:3px}
+#accountMetrics,.fundMetrics,.balanceFields{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#accountMetrics{grid-template-columns:1.24fr repeat(5,minmax(0,1fr));padding:15px 0;border-bottom:1px solid #ffffff29;margin-bottom:13px}
+#accountMetrics div,.fundMetrics div{font-size:13px;color:#c9dcfa;overflow-wrap:anywhere}
+#accountMetrics b,.fundMetrics b{display:block;color:white;line-height:1.45;font-size:clamp(16px,1.7vw,21px);letter-spacing:-.02em;margin-top:2px}
+#assets #accountMetrics div:first-child b{font-size:clamp(20px,2vw,25px)}
+#balance{border-bottom:1px solid #ffffff29;padding-bottom:18px}
+#balance button,#saveOpening{margin-top:12px}
+#openingBox,#fillCard,#snap,#activeHead,#portfolioNote{scroll-margin-top:18px}
+#openingBox .balanceFields{margin-top:16px}
+#openingBox{border-color:#93afe0;margin:16px 0}
+#portfolioNote:not(:empty){padding:12px 16px;border-radius:9px;color:#163f84;background:#e2edff}
+#portfolioNote:empty{display:none}
+#shortcuts,.fundActions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start}
+#shortcuts button,.fundActions button{padding:9px 15px;min-height:40px}
+.sectionHead{margin:24px 0 13px;flex-wrap:wrap}
+.sectionHead a{font-size:14px}
+.fundCard{border-top:3px solid #376cc5}
+.fundCard.gold{border-top-color:#bf903e}
+.fundCard.gold .badge{background:#fcf3de;color:#835512}
+.fundCard h3{margin:0;font-size:23px;letter-spacing:.01em}
+.fundCard .row{gap:6px;flex-wrap:wrap}
+.fundCard p{font-size:13px;margin:6px 0 14px}
+.fundMetrics{padding:15px 0;border-block:1px solid var(--line)}
+.fundMetrics div{color:var(--soft)}
+.fundMetrics b{color:var(--ink);font-size:17px}
+.fundCard p.fundSignal{margin:12px 0 16px}
+#activeSummary{padding:14px 18px;font-size:14px;margin-bottom:12px}
+#toProof:disabled{display:none}
+#coreCards + .row{gap:8px}
+#coreCards + .row button{min-height:38px}
+.frames button:not([aria-pressed=true]) strong{color:var(--ink)}
+@media(max-width:940px){
+ #accountMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .fundMetrics{gap:12px 8px}
+ .fundMetrics b{font-size:15px}
+ .fundActions button{padding:9px 10px}
+}
+@media(max-width:760px){
+ #coreCards,.balanceFields{grid-template-columns:minmax(0,1fr)}
+ #shortcuts button{padding:9px 11px;font-size:13px;flex:1 1 auto}
+ #assets #accountMetrics b,#assets #accountMetrics div:first-child b{font-size:16px}
+ #accountMetrics{gap:13px 8px}
+ #accountMetrics div,.fundMetrics div{font-size:12px}
+ #assets p{font-size:12px}
+ #coreCards .fundActions button{flex:1 1 auto}
+ .sectionHead{margin:18px 0 10px;gap:8px}
+ .sectionHead h2{font-size:19px}
+ #activeHead button{font-size:13px}
+}
+@media(max-width:430px){
+ #accountMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #assets #accountMetrics b{font-size:17px}
+ #assets #accountMetrics div:first-child b{font-size:19px}
+}
+@media(max-width:360px){.fundMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}

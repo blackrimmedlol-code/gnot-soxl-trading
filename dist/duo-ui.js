@@ -1,5 +1,5 @@
 import {loadFrames,bindStructure,showStructure,history as structureHistory} from './structure-ui.js';
-import {KEY,books,distance,leverSize,trigger,monthly,signal,replay} from './duo.js';
+import {validBalance,exposure,fundView,KEY,books,distance,leverSize,trigger,monthly,signal,replay} from './duo.js';
 import {loadStorage} from './storage.js';
 import {accounting} from './core.js';
 import {marketClock} from './market.js';
@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id), field=(form,key)=>$(form).elements.name
 const usd=v=>Number.isFinite(v)?v.toLocaleString('en-US',{style:'currency',currency:'USD'}):'—';
 const val=(form,k)=>field(form,k).value;
 const number=(form,k)=>val(form,k).trim()===''?NaN:Number(val(form,k));
-const names=['买入','卖出','跟踪高点','上移保护'],actions=['buy','sell','peak','raise'];
+const names=['买入','卖出','跟踪高点','上移保护','期初持仓'],actions=['buy','sell','peak','raise','opening'];
 const bj=t=>new Date(t+8*3600000).toISOString().slice(0,19);
 const day=()=>bj(Date.now());
 const notify=m=>{$('alert').textContent=m;$('alert').hidden=!m};
@@ -33,7 +33,7 @@ function protocol({pos,c,last,status,rest,soldDay,ok}){
     shape:{day:val('trade','day'),prior:get('prior'),low:get('low'),close:get('close'),ema:get('ema')},
     funding:val('trade','funding'),setup:val('trade','setup'),accept:checked('accept'),quote:checked('quote'),
     events:checked('events'),override:checked('override'),source:manual?'手动':'收盘快照',
-    held:pos.qty,soldToday:soldDay===c.day,conflict:frozen?'本机记录异常':oldRisk,
+    held:pos.qty,soldToday:soldDay===c.day,conflict:frozen?'本机记录异常':oldRisk||(validBalance(db.balance)&&db.balance.debt>0?'账户快照有融资，请核对余额':''),
     pause:rest&&(!last||last<rest)?'连亏休息至 '+rest+' 收盘':'',pending:status
   };
   const result=assess(input),{state,size,room,tight,qty,checks}=result;
@@ -124,8 +124,11 @@ async function save(next){
     if(localStorage.getItem(KEY)!==raw){fail('其他窗口已修改账本');throw Error('保存已中止')}
     replay(next);series(next.days??[]);
     const str=JSON.stringify(next);
+    const replace=next.events!==db.events&&(!next.proof||next.events.length!==db.events.length);
     if(raw)localStorage.setItem(KEY+'-previous',raw);
-    localStorage.setItem(KEY,str);raw=str;db=next;ticket=null;clearChecks();render();adjust();
+    localStorage.setItem(KEY,str);raw=str;db=next;
+    if(replace){for(const key of ['cash','equity'])field('trade',key).value='';field('core','equity').value='';$('openingBox').hidden=true}
+    ticket=null;clearChecks();render();adjust();
   };
   return navigator.locks? navigator.locks.request(KEY,write):write();
 }
@@ -140,6 +143,7 @@ for(const [i,s] of ['SOXX','GLD'].entries()){
 for(const input of document.querySelectorAll('form input:not([type])')){
   input.type='number';input.min='0';input.step=input.getAttribute('step')||'any';input.inputMode='decimal';
 }
+$('core').addEventListener('input',e=>{e.target.dataset.manual='1'});
 for(const f of ['trade','core']){$(f).onsubmit=e=>e.preventDefault();$(f).oninput=update}
 function update(){
   const c=marketClock();
@@ -166,6 +170,127 @@ function update(){
     }catch(e){$('m'+i).textContent=e.message}
   }
 }
+// One journal for the two monthly funds and the active book.
+const funds=['SOXX','GLD'];
+const showMessage=text=>{$('portfolioNote').textContent=text};
+function reveal(id,tab='workspace'){
+  const show=()=>$(id).scrollIntoView({block:'start'});
+  if(location.hash!=='#'+tab){
+    window.addEventListener('hashchange',()=>requestAnimationFrame(show),{once:true});
+    location.hash=tab;
+  }else show();
+}
+function startOpening(book){
+  const available=[1,2].filter(i=>!db.events.some(e=>e.book===i));
+  if(!available.length)return showMessage('两只底仓已有记录，请使用卡片上的买卖登记。');
+  $('opening').reset();showMessage('');
+  for(const option of field('opening','book').options)option.disabled=!available.includes(+option.value);
+  field('opening','book').value=available.includes(book)?book:available[0];
+  $('openingBox').hidden=false;openingPreview();reveal('openingBox');
+}
+function openingPreview(){
+  const qty=number('opening','qty'),price=number('opening','price');
+  $('openingTotal').textContent=qty>0&&price>0?'期初总成本 '+usd(qty*price)+' · 不计为当日买入':'按当前持仓登记，后续买卖再逐笔记账。';
+}
+$('opening').oninput=openingPreview;
+$('initCore').onclick=$('initMonthly').onclick=()=>startOpening();
+$('cancelOpening').onclick=()=>{$('openingBox').hidden=true};
+$('opening').onsubmit=task(async()=>{
+  const book=number('opening','book'),price=number('opening','price'),qty=number('opening','qty');
+  const event={book,side:'opening',qty,price,fee:0,at:new Date(Math.floor(Date.now()/1000)*1000).toISOString(),note:'期初持仓 · 含费成本'};
+  const next={...db,events:[...db.events,event],cleared:false,proof:null};
+  replay(next);
+  if(!confirm('登记 '+books[book]+' '+qty+' 股，平均成本 '+price+' 美元，总成本 '+usd(price*qty)+'？仅更新本机账本，不会下单。'))return;
+  await save(next);
+  $('openingBox').hidden=true;
+  showMessage(books[book]+' 已登记 '+qty+' 股。'+(active().qty?'请重新核对主动仓保护单。':''));
+  reveal('portfolioNote');
+});
+function quickFill(book,side){
+  if(book===3&&side==='buy'&&ticket){
+    field('fill','book').value=3;field('fill','side').value='buy';field('fill','atr').value=ticket.input.atr;adjust();
+    reveal('auditHint','journal');return;
+  }
+  if(ticket&&!confirm('切换登记会清除尚未保存的 SOXL 审核计划，继续吗？'))return;
+  ticket=null;
+  $('fill').reset();
+  field('fill','book').value=book;field('fill','side').value=side;field('fill','time').value=day();
+  adjust();
+  $('saved').textContent=books[book]+' · '+(side==='buy'?'登记实际买入':'登记实际卖出')+'，请核对成交时间。';
+  reveal('fillCard','journal');
+}
+for(const book of [1,2,3]){
+  if(book!==3)$('init'+book).onclick=()=>startOpening(book);
+  $('buy'+book).onclick=()=>quickFill(book,'buy');
+  $('sell'+book).onclick=()=>quickFill(book,'sell');
+}
+$('toActive').onclick=()=>reveal('activeHead');
+$('toProof').onclick=()=>reveal($('verify').hidden?'guard':'verify');
+$('toCore').onclick=()=>{location.hash='monthly'};
+$('toSnap').onclick=()=>{
+  if(!val('snap','date'))field('snap','date').value=latestCloseDay()||'';
+  reveal('snap','journal');
+};
+$('editBalance').onclick=()=>{
+  $('balance').hidden=!$('balance').hidden;
+  if(!$('balance').hidden){
+    const b=validBalance(db.balance)?db.balance:null;
+    field('balance','nav').value=val('trade','equity')||b?.nav||db.days?.at(-1)?.nav||'';
+    field('balance','cash').value=val('trade','cash')||'';
+    field('balance','debt').value='';
+  }
+};
+$('cancelBalance').onclick=()=>{$('balance').hidden=true};
+$('balance').onsubmit=task(async()=>{
+  const balance={nav:number('balance','nav'),cash:number('balance','cash'),debt:number('balance','debt'),time:Date.now(),count:db.events.length};
+  if(!validBalance(balance))throw Error('请核对净值、非融资可用现金与融资余额。可用现金须在 0 到净值之间。');
+  await save({...db,balance,cleared:false});
+  field('trade','equity').value=balance.nav;field('trade','cash').value=balance.cash;
+  field('core','equity').value=balance.nav;
+  $('balance').hidden=true;showMessage('');update();
+});
+function basisCard(book,p,equity){
+  const symbol=funds[book-1],weight=book===1?.5:.3;
+  const x=fundView(p,data?.[symbol],weight),bar=x.bar;
+  const target=x.target===null?'待核对':Math.round(x.target*100)+'%';
+  const known=db.events.some(e=>e.book===book);
+  const trend=bar?(bar.close>bar.ema?'高于':'未站上')+' EMA200':'等待日线';
+  const liveWeight=equity>0?pct(x.value/equity):'—';
+  const c=marketClock();
+  const status=!x.month?'缺少月末快照，请手动核对':x.due?
+    (c.day===x.due&&c.minute>570?'本月开盘已过 · 月中不追补':'美东 '+x.due+' 开盘核对目标 '+target):'沿用 '+x.month.day+' 月末信号 · 月中不追补';
+  const metrics=[['持仓股数',known?p.qty+' 股':'未登记'],['含费均价',usd(x.avg)],['持仓市值',known?usd(x.value):'—'],['浮动盈亏',usd(x.pnl)],['盈亏比例',pct(x.ret)],['实际占比',known?liveWeight:'—']];
+  $('fund'+book).innerHTML='<div class="row"><h3>'+symbol+'</h3><span class="badge">月度目标 '+target+'</span></div>'+
+    '<p>收盘 '+usd(bar?.close)+' · '+trend+' '+usd(bar?.ema)+'</p>'+
+    '<div class="fundMetrics">'+metrics.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
+    '<p class="fundSignal">'+status+' · 上限 '+Math.round(weight*100)+'%</p>';
+  $('init'+book).hidden=known;$('sell'+book).disabled=!p.qty;
+}
+function portfolio(p,cur,dd,last){
+  const b=validBalance(db.balance)?db.balance:null;
+  const useBalance=b&&(!cur||latestCloseDay(b.time)>=cur.date);
+  const equity=useBalance?b.nav:cur?.nav;
+  const risk=exposure(p,data,equity);
+  const hasRecords=db.events.length>0;
+  const stale=b&&(b.count!==db.events.length||latestCloseDay(b.time)!==last);
+  const values=[['账户净值',usd(equity)],['可用现金',usd(b?.cash)],['融资余额',usd(b?.debt)],
+    ['已录市值',hasRecords?usd(risk.market):'—'],['等效敞口 / 净值',hasRecords?pct(risk.ratio):'—'],['收盘回撤',pct(dd)]];
+  $('accountMetrics').innerHTML=values.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+  $('balanceInfo').textContent=(b?'快照 · 北京 '+bj(b.time).slice(0,16).replace('T',' ')+(stale?'，记录已变化，请更新现金与融资':''):'未登记现金与融资')+
+    (!useBalance&&cur?' · 净值取 '+cur.date+' 收盘':'')+(b?.debt>0?' · 存在融资，暂停新增风险':'')+
+    (active().qty?' · '+($('verify').hidden?'主动仓保护已核对':'主动仓保护待核对'):'');
+  $('exposureInfo').textContent='仅含本机已登记持仓。按最近收盘估算，SOXL 按单日 3 倍折算，其他按市值。'+
+    (hasRecords?'合计 '+usd(risk.gross)+'，其中半导体 '+usd(risk.chip)+'。':'')+(oldRisk?'另有旧账本需要核对。':'');
+  for(const book of [1,2])basisCard(book,p[book],equity);
+  const initialized=[1,2].every(i=>db.events.some(e=>e.book===i));
+  $('initCore').hidden=$('initMonthly').hidden=initialized;
+  $('toProof').disabled=!(p[0].qty||p[3].qty);
+  $('toProof').textContent=!$('verify').hidden?'待核对保护单':'保护单核验';
+  $('sell3').disabled=!p[3].qty;
+  const z=p[3],amt=risk.values[2];
+  $('activeSummary').textContent='持有 '+z.qty+' 股　·　含费均价 '+usd(z.qty?z.basis/z.qty:NaN)+'　·　市值 '+usd(amt)+'　·　浮盈亏 '+usd(z.qty?amt-z.basis:NaN)+'　·　仓位上限 20%';
+}
+
 function navigate(){
   const link=location.hash.slice(1),tab=['workspace','monthly','journal','playbook','lab'].includes(link)?link:'workspace';
   if(['performance','data'].includes(link)){location.replace('./legacy.html#'+link);return}
@@ -224,7 +349,9 @@ $('fill').onsubmit=async e=>{
     await save({...next,proof:null,cleared:false});
     $('proof').reset();
     $('fill').reset();field('fill','time').value=day();adjust();$('saved').textContent='已保存。请立即核对券商余股及保护单。';
-    if(event.book===3)$('saved').textContent+=' SOXL 剩余 '+replay(db).positions[3].qty+' 股。';for(const key of ['cash','equity'])field('trade',key).value='';
+    if(event.book===3)$('saved').textContent+=' SOXL 剩余 '+replay(db).positions[3].qty+' 股。';
+    if([1,2].includes(event.book))$('saved').textContent=books[event.book]+' 已保存，剩余 '+replay(db).positions[event.book].qty+' 股。'+(active().qty?'请重核主动仓保护。':'');
+    showMessage('');for(const key of ['cash','equity'])field('trade',key).value='';
     update();
     if(event.book===3&&active().qty){
       location.hash='workspace';requestAnimationFrame(()=>$('verify').scrollIntoView());
@@ -237,6 +364,11 @@ function rowText(r){
 const headers=['北京时间','分账','事件','价格','股数','费用','余股','ATR','初始 1R','退出原因','参考保护','标签','事前审核','变动前保护','备注'];
 function render(){
   const {positions,rows}=replay(db),r=positions[3].results;
+  for(const i of [0,1]){
+    const held=field('core','f'+i+'3'),known=rows.some(e=>e.book===i+1);
+    held.value=known?positions[i+1].qty:'';
+    held.placeholder='未登记，请核对。空仓填 0';
+  }
   quality(rows);structureHistory(rows);
   $('positions').innerHTML=positions.map((p,i)=>'<div class="card"><small>'+books[i]+'</small><h2>'+p.qty+' 股</h2><p>'+(p.qty?'含费均价 '+usd(p.basis/p.qty):'暂无持仓')+'</p>'+((i===3||!i)&&p.qty?'<p>距离 '+usd(p.gap)+' · 参考触发 '+usd(trigger(p))+'<br>已录高点 '+usd(p.high)+' · 初始 1R '+usd(p.risk)+'</p>':'')+'</div>').join('');
   const sum=r.reduce((a,x)=>a+x.net,0),avg=r.reduce((a,x)=>a+x.r,0)/r.length;
@@ -309,10 +441,8 @@ function dashboard(pos,issue,o,c){
  $('next').innerHTML=(month?'<a href="#monthly">月末信号已到期核对 · 查看底仓 →</a>　':'')+(next?'信号对应美东 '+next+' 开盘':'请核对交易日历')+(manual?' · 手动输入':'');
  if(opened!==label){if(!opened||pos.qty)$('tools').open=!pos.qty&&(pending||ready&&!missed);opened=label}
  const p=replay(db).positions;
- const amounts=data?[p[1].qty*data.SOXX.at(-1).close,p[2].qty*data.GLD.at(-1).close,p[3].qty*data.SOXL.at(-1).close,p[0].qty*data.SOXX.at(-1).close]:[];
- const total=amounts.reduce((v,x)=>v+x,0),equity=nav>0?nav:cur?.nav;
- const cards=[['净值'+(nav>0?'':' · 最近记录'),usd(equity)],['手填现金',usd(cash)],['已录持仓估值',amounts.length?usd(total):'—'],['最近记录回撤',pct(dd)]];
- $('assets').innerHTML='<div class="row">'+cards.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div><p>只含 V4 起本机记录 · 最近收盘 '+(cur?.date||'未登记')+'　<a href="#journal">登记净值 →</a></p>';
+ const amounts=data?exposure(p,data,nav).values:[];
+ const total=amounts.reduce((v,x)=>v+x,0),equity=nav>0?nav:validBalance(db.balance)&&(!cur||latestCloseDay(db.balance.time)>=cur.date)?db.balance.nav:cur?.nav;
  $('allocation').innerHTML='<h2>本机持仓 · 按收盘估值</h2><div class="row">'+[1,2,3,0].map((j,i)=>'<div>'+books[j]+'<b>'+p[j].qty+' 股</b>'+usd(amounts[i])+'　'+pct(amounts[i]/equity)+'</div>').join('')+'</div>'+(amounts.length&&equity>0?'<div class="bar">'+[...amounts,Math.max(0,equity-total)].map(v=>'<span style="flex:'+v+'"></span>').join('')+'</div>灰色为未归入上述持仓的净值，非可用现金。':'');
  $('protect').hidden=!pos.qty;
  const key=[last,db.events.length,pos.qty,pos.high,pos.floor,pos.basis,pos.gap].join('/');
@@ -327,6 +457,7 @@ function dashboard(pos,issue,o,c){
  }
  review();
  riskView(pos,c,last,dd,equity,amounts);
+ portfolio(p,cur,dd,last);
 }
 $('snap').onsubmit=async e=>{
  e.preventDefault();
@@ -365,7 +496,7 @@ async function sync(){
  const arr=d[k],x=arr.at(-1),m=arr.findLast(t=>nextTradingDay(t.day)?.slice(0,7)!==t.day.slice(0,7));
  if(i===2)return '<article class="card" style="grid-column:1/-1"><div class="row"><h2>SOXL　'+usd(x.close)+'</h2><span class="badge">主动仓 · 每日 3×</span></div><p>日线 ATR '+usd(x.atr)+'　初始跟踪金额 '+usd(distance(x.atr,2.5))+'　仅供新仓</p><b>净值仓位上限 20% · 风险预算 2% · 自主止盈</b></article>';
  if(!m)throw Error();
- for(const [name,v] of Object.entries({day:m.day,['f'+i+'0']:m.close,['f'+i+'1']:m.ema}))if(!val('core',name))field('core',name).value=v;
+ for(const [name,v] of Object.entries({day:m.day,['f'+i+'0']:m.close,['f'+i+'1']:m.ema}))if(!field('core',name).dataset.manual)field('core',name).value=v;
  return '<article class="card"><div class="row"><h2>'+k+'　'+usd(x.close)+'</h2><span class="badge">距均线 '+pct(x.close/x.ema-1)+'</span></div>'+chart(['close','ema'].map(f=>arr.slice(-63).map(v=>v[f])))+'<p>蓝线收盘 · 金线 EMA200 '+usd(x.ema)+'　ATR '+usd(x.atr)+'</p><b>'+m.day+' 月末目标 '+(m.close>m.ema?(i?30:50):0)+'%</b></article>';
  }).join('');
  $('feed').textContent='Yahoo Finance · 美东 '+last+' 收盘快照 · 仅刷新已发布数据';

@@ -42,14 +42,18 @@ export function monthly({day,equity,close,ema,price,held},weight,now=new Date().
 export function replay(db,now=Date.now()){
   need(db?.schema==='duo-4'&&Array.isArray(db.events)&&db.events.length<=20000,'备份格式不符，请使用 V4 JSON');
   const positions=books.map(()=>({qty:0,basis:0,net:0,high:0,gap:0,risk:0,results:[]}));
-  const rows=[];let last=0;
+  const rows=[],seen=new Set();let last=0;
   for(const e of db.events){
     const {book,side,qty,price,fee,at,atr,note}=e||{},ts=Date.parse(at);
-    need(Number.isInteger(book)&&books[book]&&['buy','sell','peak','raise'].includes(side),'标的或方向无效');
+    need(Number.isInteger(book)&&books[book]&&['buy','sell','peak','raise','opening'].includes(side),'标的或方向无效');
     need(typeof at==='string'&&ts>=last&&ts<=now,'请按时间顺序记录，时间不能晚于现在');last=ts;
     need(typeof note==='string'&&note.length<=300&&positive(price),'请核对价格或备注');
     const p=positions[book];
-    if(side==='raise'){
+    if(side==='opening'){
+      need((book===1||book===2)&&!seen.has(book),'只允许首次登记 SOXX 或 GLD 底仓，已有记录请登记实际买卖');
+      need(quantity(qty)&&qty>0&&fee===0,'请输入正整股数与含费均价，不重复收取费用');
+      p.qty=qty;p.basis=price*qty;
+    }else if(side==='raise'){
       need(book===3&&p.qty>0&&price>trigger(p)+1e-8&&price<p.high,'新保护价须高于当前参考止损且低于已录高点，请先更新高点');
       p.floor=price;
     }else if(side==='peak'){
@@ -79,7 +83,37 @@ export function replay(db,now=Date.now()){
       need(positive(e.brokerFloor)&&e.brokerFloor>=trigger(p)-1e-6,'已确认保护价不可下移');
       p.floor=Math.max(p.floor||0,e.brokerFloor);
     }
+    seen.add(book);
     rows.push({...e,protectedAt:p.qty&&p.gap?trigger(p):null,left:p.qty,net:p.net,gap:p.gap,risk:p.risk});
   }
   return {positions,rows};
+}
+
+// Account balances are dated manual observations. Do not infer debt or cash from net assets.
+export function validBalance(b,now=Date.now()){
+  return !!b&&positive(b.nav)&&Number.isFinite(b.cash)&&b.cash>=0&&b.cash<=b.nav&&
+    Number.isFinite(b.debt)&&b.debt>=0&&b.debt<=1e10&&Number.isSafeInteger(b.time)&&b.time>0&&b.time<=now;
+}
+export function exposure(positions,quotes,equity){
+  const values=[1,2,3,0].map((book,i)=>{
+    const close=quotes?.[['SOXX','GLD','SOXL','SOXX'][i]]?.at(-1)?.close;
+    return !positions[book].qty?0:positive(close)?positions[book].qty*close:NaN;
+  });
+  const [semi,gold,lever,old]=values;
+  const market=semi+old+gold+lever,chip=semi+old+3*lever,gross=chip+gold;
+  return {values,market,chip,gross,ratio:positive(equity)?gross/equity:NaN};
+}
+export function fundView(position,series,weight,now=Date.now()){
+  const last=latestCloseDay(now),fresh=last&&series?.at(-1)?.day===last;
+  const bar=fresh?series.at(-1):null;
+  const month=fresh?series.findLast(x=>{
+    const next=nextTradingDay(x.day);
+    return next&&x.day.slice(0,7)!==next.slice(0,7);
+  }):null;
+  const next=last&&nextTradingDay(last),due=month&&month.day===last&&next;
+  const target=positive(month?.close)&&positive(month?.ema)?(month.close>month.ema?weight:0):null;
+  const value=positive(bar?.close)?position.qty*bar.close:NaN;
+  const avg=position.qty?position.basis/position.qty:NaN;
+  const pnl=position.qty?value-position.basis:NaN;
+  return {bar,month,target,due,avg,value,pnl,ret:position.basis?pnl/position.basis:NaN};
 }
