@@ -826,6 +826,11 @@ function drawObserved(){
  const title=document.createElement('b');
  title.textContent=(phase==='pre'?'盘前 · 每15分钟':'盘中 · 每5分钟')+'计划更新　美东时间 · 可能延迟，仅供观察';
  observation.append(title);
+ const status=document.createElement('p');
+ const published=observed?.phase===phase&&Number.isFinite(observed.now)&&observed.now<=now&&marketClock(observed.now).day===c.day;
+ const formatET=at=>new Intl.DateTimeFormat('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
+ status.textContent=published?'最后发布 '+formatET(observed.now)+(now-observed.now>(c.regular?10:20)*60000?' · 更新异常，请核对券商':' · 报价时间以各标的为准'):'尚未收到本时段数据，请以券商为准';
+ observation.append(status);
  for(const symbol of ['SOXX','GLD','SOXL']){
   const q=observed?.phase===phase&&observed.quotes?.[symbol],p=document.createElement('p');
   p.textContent=symbol+'　等待本时段报价';
@@ -845,6 +850,9 @@ function drawObserved(){
     }
    }
   }
+  const a=document.createElement('a');
+  a.href='https://finance.yahoo.com/quote/'+symbol+'/';a.target='_blank';a.rel='noopener noreferrer';a.textContent='  核对报价 ↗';
+  if(!q||!Number.isFinite(q.at)||now-q.at>(c.regular?10:20)*60000)p.append(a);
   observation.append(p);
  }
  return phase;

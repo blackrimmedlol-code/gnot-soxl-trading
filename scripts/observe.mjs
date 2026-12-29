@@ -12,7 +12,7 @@ export function pick(result,symbol,now){
  const prices=result.indicators.quote[0].close;
  for(let i=result.timestamp.length-1;i>=0;i--){
   const at=result.timestamp[i]*1000,price=prices[i];
-  if(!Number.isFinite(at)||!Number.isFinite(price)||price<=0||at>now||now-at>1200000)continue;
+  if(!Number.isFinite(at)||!Number.isFinite(price)||price<=0||at>now||now-at>(session(now)==='regular'?600000:1200000))continue;
   if(session(now)&&session(at)===session(now)&&marketClock(at).day===marketClock(now).day)return {at,price};
  }
  return null;
