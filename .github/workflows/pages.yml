@@ -4,16 +4,41 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17 20,21,22,23 * * 1-5"
+    - cron: '3,8,13,18,28,48 16 * * 1-5'
+      timezone: America/New_York
+    - cron: '18 17 * * 1-5'
+      timezone: America/New_York
+    - cron: '3,8,13,18,28,48 13 * * 1-5'
+      timezone: America/New_York
+    - cron: '18 14 * * 1-5'
+      timezone: America/New_York
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
+  calendar:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.clock.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: clock
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          node --input-type=module <<'JS' >> "$GITHUB_OUTPUT"
+          import {marketClock} from './dist/market.js';
+          const c=marketClock(), s=process.env.SCHEDULE;
+          const early=['13','14'].includes(s?.split(' ')[1]);
+          console.log('publish='+(!s||(c.open&&c.half===early&&c.minute>=c.close)));
+          JS
   validate:
+    needs: calendar
+    if: needs.calendar.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
