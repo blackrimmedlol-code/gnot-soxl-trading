@@ -571,7 +571,7 @@ async function sync(){
  const asOf=latestCloseDay();
  const intraday=fetch('./structure.json',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(6000)}).then(r=>r.json()).catch(()=>null);
  try{
- const r=await fetch('./daily.json',{cache:'no-store'});const d=await r.json(),last=latestCloseDay();
+ const r=await fetch('./daily.json',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(15000)});const d=await r.json(),last=latestCloseDay();
  if(!['SOXX','GLD','SOXL'].every(k=>valid(d[k],last)&&d[k].length===d.SOXX.length&&d[k].every((x,i)=>x.day===d.SOXX[i].day&&Number.isFinite(x.high)&&x.high>=x.close)))throw Error();
  data=d;autoDay=last;
  const a=d.SOXX.at(-1);
@@ -800,5 +800,14 @@ $('unlock').onchange=task(async e=>{
 });
 field('fill','time').value=day();adjust();navigate();render();let renderedMinute=Math.floor(Date.now()/60000);
 setInterval(()=>{const minute=Math.floor(Date.now()/60000);if(renderedMinute!==minute){renderedMinute=minute;update()}},1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+let lastAttempt=0;
+function refreshMissingClose(){
+ if(document.hidden||$('sync').disabled||manual||ticket||!latestCloseDay()||
+    (data&&autoDay===latestCloseDay())||Date.now()-lastAttempt<60000)return;
+ lastAttempt=Date.now();
+ sync();
+}
+setInterval(refreshMissingClose,300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();refreshMissingClose()}});
+window.addEventListener('online',refreshMissingClose);
 sync();
