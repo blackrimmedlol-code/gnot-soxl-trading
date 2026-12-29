@@ -1,0 +1,39 @@
+name: GNOT observation quotes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0,15,30,45 4-8 * * 1-5'
+      timezone: America/New_York
+    - cron: '0,15,30,35,40,45,50,55 9 * * 1-5'
+      timezone: America/New_York
+    - cron: '*/5 10-15 * * 1-5'
+      timezone: America/New_York
+permissions:
+  contents: write
+concurrency:
+  group: observation-quotes
+  cancel-in-progress: false
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/observe.mjs
+      - name: Publish only timestamped market observations
+        run: |
+          test -f observation.json || exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w observation.json)
+          tree=$(printf '100644 blob %s\tobservation.json\n' "$blob" | git mktree)
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/gnot-observations; then
+            git fetch --depth=1 origin refs/heads/gnot-observations
+            parent=(-p FETCH_HEAD)
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh observation quotes")
+          git push origin "$commit:refs/heads/gnot-observations"
