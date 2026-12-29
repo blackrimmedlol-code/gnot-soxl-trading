@@ -811,3 +811,54 @@ setInterval(refreshMissingClose,300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){update();refreshMissingClose()}});
 window.addEventListener('online',refreshMissingClose);
 sync();
+
+import {describe as observeZone} from './structure.js';
+const observation=document.createElement('section');
+observation.className='card';
+$('feedBar').after(observation);
+let observed=null,observedAt=0,observing=false,observedPhase='';
+function drawObserved(){
+ const c=marketClock(),now=Date.now();
+ const phase=c.open&&c.minute>=240&&c.minute<c.close?(c.regular?'regular':'pre'):'';
+ observation.hidden=!phase;
+ observation.replaceChildren();
+ if(!phase)return phase;
+ const title=document.createElement('b');
+ title.textContent=(phase==='pre'?'盘前 · 每15分钟':'盘中 · 每5分钟')+'计划更新　美东时间 · 可能延迟，仅供观察';
+ observation.append(title);
+ for(const symbol of ['SOXX','GLD','SOXL']){
+  const q=observed?.phase===phase&&observed.quotes?.[symbol],p=document.createElement('p');
+  p.textContent=symbol+'　等待本时段报价';
+  if(q&&Number.isFinite(q.price)&&q.price>0&&Number.isFinite(q.at)&&q.at<=now){
+   const t=marketClock(q.at),age=now-q.at;
+   if(t.day===c.day&&t.minute>=240&&t.regular===c.regular&&t.minute<c.close){
+    const clock=[Math.floor(t.minute/60),t.minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+    if(age>(c.regular?10:20)*60000)p.textContent=symbol+'　'+clock+' 报价已过期';
+    else{
+     const series=autoDay===latestCloseDay()?data?.[symbol]:null,prev=series?.at(-1)?.close;
+     p.textContent=symbol+'　'+usd(q.price)+' · '+clock+(prev?'　较昨收 '+pct(q.price/prev-1):'');
+     if(symbol==='SOXL'&&series?.length>=60){
+      const recent=series.slice(-60),z=observeZone({low:Math.min(...recent.map(r=>r.low)),high:Math.max(...recent.map(r=>r.high))},q.price);
+      const next=z?.lines.find(x=>x>q.price);
+      if(z)p.textContent+='　60日 '+z.zone+(next?' · 上方分界 '+usd(next):'');
+     }
+    }
+   }
+  }
+  observation.append(p);
+ }
+ return phase;
+}
+async function refreshObserved(force=false){
+ const phase=drawObserved();
+ if(!phase||observing||document.hidden||(!force&&observedPhase===phase&&Date.now()-observedAt<55000))return;
+ observedPhase=phase;observedAt=Date.now();observing=true;
+ try{
+  const r=await fetch('https://raw.githubusercontent.com/blackrimmedlol-code/gnot-soxl-trading/gnot-observations/observation.json?m='+Math.floor(Date.now()/60000),{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(12000)});
+  if(r.ok)observed=await r.json();
+ }catch{}finally{observing=false;drawObserved()}
+}
+$('sync').addEventListener('click',()=>refreshObserved(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshObserved()});
+setInterval(()=>{if(!document.hidden)refreshObserved()},30000);
+refreshObserved();
