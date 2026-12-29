@@ -1,6 +1,17 @@
 import json,datetime as dt,urllib.request as u,zoneinfo,time,pathlib,math
 zone=zoneinfo.ZoneInfo('America/New_York')
-def get(symbol):
+def snapshot(fetch, expected):
+ for delay in (0,15,45,90):
+  time.sleep(delay)
+  rows={s:fetch(s) for s in ('SOXX','GLD','SOXL')}
+  dates=[x['day'] for x in rows['SOXX']]
+  if (len(dates)>750 and dates[-1]==expected and dates==sorted(set(dates))
+      and all([x['day'] for x in series]==dates for series in rows.values())):
+   return rows
+  print('Missing or inconsistent daily prices, expected',expected,flush=True)
+ raise RuntimeError('Daily snapshot rejected; retaining previous Pages deployment')
+
+def get(symbol,expected):
  for host in ['query1','query2']:
   try:
    url=f'https://{host}.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1d&range=5y'
@@ -9,17 +20,23 @@ def get(symbol):
    q=data['indicators']['quote'][0];out=[];prev=None
    for t,o,h,l,c in zip(data['timestamp'],q['open'],q['high'],q['low'],q['close']):
     d=dt.datetime.fromtimestamp(t,zone);now=dt.datetime.now(zone)
-    if d.date()>=now.date() and (d.date()!=now.date() or now.hour<16):continue
+    if str(d.date())>expected:continue
     if not all(x and math.isfinite(x) for x in (o,h,l,c)) or not 0<l<=c<=h:raise ValueError()
     tr=max(h,prev or h)-min(l,prev or l)
     ema=c if prev is None else ema+(c-ema)*2/201
     atr=tr if prev is None else atr+(tr-atr)/14
     prev=c;out.append(dict(high=h,op=o,day=str(d.date()),close=c,low=l,ema=ema,atr=atr))
-   if len(out)>750:return out[-1050:]
+   if len(out)>750 and out[-1]['day']==expected:return out[-1050:]
   except Exception as e:print(symbol,str(e))
  return []
 if __name__=='__main__':
- pathlib.Path('dist/daily.json').write_text(json.dumps({s:get(s) for s in ('SOXX','GLD','SOXL')}))
+ import subprocess
+ expected=subprocess.check_output(['node','--input-type=module','-e',
+  "import {latestCloseDay} from './dist/risk.js'; console.log(latestCloseDay())"],text=True).strip()
+ dt.date.fromisoformat(expected)
+ prices=snapshot(lambda s:get(s,expected),expected)
+ pathlib.Path('dist/daily.json').write_text(json.dumps(prices,allow_nan=False))
+ print('Daily snapshot verified:',expected)
 
 def bars(s):
  try:
