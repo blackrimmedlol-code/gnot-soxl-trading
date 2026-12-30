@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10213d"><title>GNOT V8.0 · 组合风控</title>
+<meta name="theme-color" content="#10213d"><title>GNOT V9.0 · 组合风控</title>
 <link rel="icon" href="./icon.svg"><link rel="stylesheet" href="./duo.css">
 </head><body>
-<header><div class="head"><a class="brand" href="#workspace"><img alt="" src="./icon.svg">GNOT <small>8.0</small></a>
+<header><div class="head"><a class="brand" href="#workspace"><img alt="" src="./icon.svg">GNOT <small>9.0</small></a>
 <nav><a href="#workspace">今日</a><a href="#monthly">调仓</a><a href="#journal">记录</a><a href="#playbook">纪律</a><details id="more"><summary>更多</summary><div><a href="#lab">策略研究</a><a href="#backup">备份与恢复</a><a href="#brokerCheck">OpenD 核对</a><a href="./legacy.html#journal">旧版档案 ↗</a></div></details></nav>
 <div id="clock">美东时间</div></div></header>
 <main>
@@ -55,7 +55,11 @@
 <p id="coverage">时段与有效期分别核对。止损限价单触发后可能无法成交。</p>
 <label><input type="checkbox" required name="checked"> 已核实订单有效、时段及有效期与委托一致，触发价和适用限价无误，余股无冲突卖单</label>
 <button>保存券商核对结果</button></form></div>
-<div id="guard" class="card"></div><article class="card" id="structure">
+<div id="guard" class="card"></div>
+<details class="card v9"><summary>SOXX 趋势观察　<span class="badge" id="marketState"></span></summary>
+<p id="marketNotes"></p><div id="marketStats"></div>
+<p>最近 60 日内，波段高低点需左右各两日确认。高低点同步下降且未收复前高，提示下跌中继。收盘破波段低点、低于 EMA20 且相对波动升高，提示加速下跌。</p>
+<p>等权与相对强弱使用 20 日价格变化。按 <a href="https://www.ishares.com/us/products/239705/fund/latest-holdings.csv">iShares 股票持仓</a>与 Yahoo 日线测算，覆盖低于 80% 隐藏广度。仅观察，不用于开仓，也不推断机构资金流向。</p></details><article class="card" id="structure">
 <div class="row"><h2>价格分区</h2><span id="priceRef" class="badge"></span></div>
 <div id="frames" class="frames"></div><button id="expandFrames" class="light" aria-expanded="false">展开 1 小时与 30 分钟</button>
 <details id="levels"><summary>分界价、压力位与止损对照</summary><div id="landscape"></div></details><div id="dailyChart"></div>
@@ -75,11 +79,11 @@
 </div><button type="button" class="light balanceJump">更新盘中余额</button>
 <div class="grid">
 <label>SOXX 已持整股<input name="semiQty" step="1" placeholder="未持有填 0"></label>
-<label>SOXX 本次核价 · USD<input name="semiPrice" placeholder="持有时必填"></label>
+<label>SOXX 正式开盘价 · USD<input name="semiPrice" placeholder="空仓也必填"></label>
 <label>SOXL 买入参考价<input name="price" placeholder="每股 USD"></label>
 <label>SOXL 日线 ATR(14)<input name="atr" placeholder="金额，非百分比"></label>
 </div>
-<div class="grid"><div class="entryMode">收复前低<br><small>首次入场和做 T 买回统一审核</small></div>
+<p id="openCheck" class="hint" role="status"></p><div class="grid"><label>收复前低 · 交易归因<select name="intent"><option value="trend">趋势回调</option><option value="rebuy">做 T 买回</option></select></label>
 <label>下一压力位 · SOXL<input name="resistance" placeholder="每股 USD"></label></div>
 <p id="entryLimits" class="hint"></p>
 <details><summary>压力位依据（选填）</summary><label>压力位依据（可选）<input type="text" name="basis" maxlength="140" placeholder="记录前高、分区或手动调整原因"></label></details>
@@ -103,7 +107,7 @@
 <small>每股跟踪距离 · 2.5 × ATR</small>
 <div class="big" id="gap">—</div>
 <div class="line">初始触发价参考<strong id="stop">—</strong></div>
-<div class="line">四项限额后股数<strong id="qty">—</strong></div>
+<div class="line">测算股数（待审核）<strong id="qty">—</strong></div>
 <div class="line">计划毛风险<strong id="risk">—</strong></div>
 <div class="line">下一观察价<strong id="milestones">—</strong></div>
 <div class="line">至压力位<strong id="space">—</strong></div>
@@ -111,8 +115,10 @@
 <button type="button" class="button" id="carry" disabled>冻结审核并登记成交 →</button>
 <p id="freezeHint"></p></div></div></div>
 </details>
-<details class="card"><summary>风险情景与事件提醒</summary>
-<div class="grid"><label>半导体单日跌幅 %<input id="shock" type="number" value="5" min="0" max="100"></label><label>黄金单日跌幅 %<input id="goldShock" type="number" value="2" min="0" max="100"></label></div><p id="scenario"></p>
+<details class="card v9" id="night"><summary>睡前检查与事件　<span class="badge" id="nightState"></span></summary>
+<p id="nightNote"></p><label><input id="verifiedPositions" type="checkbox"> 已核实上述全部仓位，未登记的标的确实空仓</label>
+<label>个人隔夜损失预算 · 美元<input type="number" min="0" step="any" placeholder="按个人承受能力填写" id="budget"></label><small id="nightStorage">预算仅保存在本浏览器，独立于账本备份</small><div id="nightStats"></div>
+<div class="grid"><label>半导体单日跌幅 %<input id="shock" type="number" value="5" min="0" max="100"></label><label>黄金单日跌幅 %<input id="goldShock" type="number" value="2" min="0" max="100"></label></div><p id="scenario" class="hint"></p><p>三种情景均计入自选黄金跌幅，SOXL 按半导体单日跌幅的三倍估算，跌幅最多按 100% 计。不假设止损成交，不含利息、费用和跟踪差异。保留股数只对现有持仓作压力测试，不改变开仓上限。</p>
 <form id="agenda"><div class="grid"><label>事件日期 · 美东<input name="when" type="date" required></label><label>自定义事件<input type="text" name="what" placeholder="如 FOMC、CPI、美光财报" required maxlength="60"></label></div><button>加入本机日历</button></form><p id="dates"></p>
 <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">FOMC 日历 ↗</a>　<a href="https://www.bls.gov/schedule/news_release/cpi.htm">CPI 日历 ↗</a>
 </details>
@@ -139,13 +145,18 @@
 <label>本次费用 · USD<input name="fee" value="0" required></label><label>SOXL 入场日线 ATR<input name="atr"></label>
 </div>
 <label>北京时间<input name="time" type="datetime-local" step="1" required></label>
-<label id="tagLabel">执行标签<select name="tag"><option>未评价</option><option>按计划</option><option>追涨</option><option>提前退出</option><option>撤销保护</option><option>超额仓位</option><option>漏执行</option><option>新增融资</option><option>放宽止损</option></select></label><label id="exitType" hidden>SOXL 卖出原因<select name="reason"><option>未分类</option><option>自主止盈</option><option>跟踪止损</option><option>上移保护后退出</option><option>其他</option></select></label><label>复盘备注<input type="text" name="note" maxlength="300" placeholder="如实记录偏离、跳空、保护单状态等"></label>
+<label id="tagLabel">执行标签<select name="tag"><option>未评价</option><option>按计划</option><option>追涨</option><option>提前退出</option><option>撤销保护</option><option>超额仓位</option><option>漏执行</option><option>新增融资</option><option>放宽止损</option></select></label><label id="exitType" hidden>SOXL 卖出原因<select name="reason"><option>未分类</option><option>做 T 卖出</option><option>自主止盈</option><option>跟踪止损</option><option>上移保护后退出</option><option>其他</option></select></label><label>复盘备注<input type="text" name="note" maxlength="300" placeholder="如实记录偏离、跳空、保护单状态等"></label>
 <label id="deviate" hidden><input type="checkbox" name="exception"> 这是已发生的偏离交易，按实补录并计入违规</label><button type="submit">保存本机记录</button><p role="status" id="saved"></p></form></div>
 <div class="card" id="closeCard"><h2>收盘复盘</h2><p>填写收盘后总净值和当日净入金，出金填负数。</p>
 <form id="snap"><div class="grid"><label>美东交易日<input type="date" name="date" required></label><label>收盘净值（含出入金）<input name="nav" required></label><label>净入金（出金为负）<input type="number" step="any" name="flow" value="0" required></label><label>本日执行<select name="review"><option>未评价</option><option>守纪</option><option>偏离</option></select></label></div><button>保存收盘复盘</button></form><p id="snapResult" role="status"></p></div></div>
 <div class="card history" id="transactions"><div class="row"><h2>成交流水</h2><div class="fundActions"><button id="undo" class="light">撤回最近一条</button><button class="light" id="csv">导出 CSV</button></div></div><div id="history"></div><div id="historyNav" class="row" hidden><button id="newer" class="light">较新</button><span id="historyPage"></span><button id="older" class="light">较早</button></div></div>
 <div class="card dark" id="closedStats"><small>SOXL 已平仓交易 · 已扣录入费用</small><div id="stats"></div></div>
 <div class="card" id="quality"><div class="row"><h2>执行质量</h2><span class="badge">SOXL · 连续合规目标 30 笔</span></div><div id="score"></div></div>
+<details class="card v9" id="outcomes"><summary>做 T 贡献与浮盈回撤</summary>
+<h3>相对持有 SOXL 的增量损益</h3><div id="tResults"></div>
+<p>只匹配标记的卖出与下一笔做 T 买回，先卖先配。未买回部分在下一笔独立开仓价或最新可用收盘价估值。正数表示优于持有。仅归因已配股数与未买回部分，忽略现金利息及分红。</p>
+<h3>持仓期间损益 · 已平 SOXL</h3><div id="excursions"></div>
+<p>以初始风险为 1R，按成交、手录高点及两次记录之间的完整日线估计最大浮盈和浮亏，含已实现部分及已录费用。捕获率为净损益除以正的最高损益。记录日不取整天高低价，极值可能低估，缺少正浮盈时不显示比率。</p></details>
 <details class="card" id="comparisons"><summary>净值曲线与策略对照</summary>
 <div id="curve"></div><h3>实际、底仓和机械策略</h3><div id="shadow"></div><h3>自主退出与执行偏差</h3><div id="decision"></div></details>
 <details class="card"><summary>冻结的价格结构 · 含未平仓买入</summary><div id="frozenStructures"></div></details>
@@ -168,7 +179,7 @@
 <article class="card history"><h2>回撤控制 · 仅限制新增 SOXL</h2><p>按扣除当日净入金后的连续收盘净值计算。回撤达到 6% 进入半档，仓位上限 10%、风险 1%。达到 9% 暂停新增。连续两次收盘回撤小于 6% 后可从暂停转半档，连续五次小于 3% 后可恢复常规，提档须记录复盘。回撤持续时不会自动解锁。</p><p>开仓时按 SOXX 市值与 SOXL 三倍市值估算半导体单日敞口，以净值 100% 为上限。持仓漂移超限只提示，不自动卖出。保护状态来自手填，页面打开时才更新，部分覆盖不计完整核验，核验随当日收盘、跨日或仓位变化失效。</p></article>
 <div class="grid notes">
 <article class="card"><small>01　每月一次</small><h2>底仓只看月末</h2><p>比较上月最后交易日的收盘价与各自日线 EMA200。严格高于则次月首个交易日开盘调回目标，否则该底仓清零。两只都不合格就保留现金，不把空缺转给另一只。月内不追补。首次使用从首页初始化已有底仓，后续在对应卡片登记实际买卖。期初含费均价仅作成本起点，不追溯收益。</p></article>
-<article class="card"><small>02　每次收盘后</small><h2>SOXX 发出信号，SOXL 执行</h2><p>当日最低价 ≤ 昨日最低价，且收盘价同时严格高于昨日最低价和当日 EMA200。满足三项才关注下一交易日开盘。错过就等新信号。主动信号独立于月初底仓状态。持仓期间不重复买入，不摊低成本。</p></article>
+<article class="card"><small>02　每次收盘后</small><h2>SOXX 发出信号，SOXL 执行</h2><p>当日最低价 ≤ 昨日最低价，且收盘价同时严格高于昨日最低价和当日 EMA200。满足三项才关注下一交易日开盘。即使空仓也须填 SOXX 正式开盘价。低于信号日低点则信号失效，未跌破该低点但低于信号日前一日低点则待复核。仅纠正报价误录可重新审核，不用盘中反弹价替换开盘价。做 T 买回须重新审核。错过就等新信号。主动信号独立于月初底仓状态。持仓期间不重复买入，不摊低成本。</p></article>
 <article class="card"><small>03　开盘核价</small><h2>用风险反推股数</h2><p>先处理底仓。D 为信号日 SOXL 的 2.5 倍日线 ATR(14)，向上取整至美分。参考整股数取四个额度的最小值后向下取整。</p><ol><li>净值 20% ÷ 含费买价</li><li>净值 2% ÷ D</li><li>可用现金 ÷ 含费买价</li><li>（净值 − SOXX 已持市值）÷（3 × SOXL 参考价）</li></ol><p>含费买价按参考价 × 1.0005 估算。若不足一股、报价未核实、旧融资未清或有其他风险未查明，放弃新增。</p></article>
 <article class="card"><small>04　成交后立即做</small><h2>设置并核对保护单</h2><p>按实际股数和固定距离 D 设置跟踪止损。核对触发价、适用限价、交易时段、有效期和订单冲突。先更新高点，再登记上移保护。参考触发价取已录高点减 D 与确认保护价中的较高值。只上移，不放宽。</p><p>允许部分止盈。每次减仓后重核余股，初始 R 不变。限价止损可能不成交，跳空和滑点可能超出预算。</p></article>
 <article class="card"><small>05　每日复核</small><h2>核对订单，记录结果</h2><p>逐只核对 SOXX、GLD 和 SOXL 的持仓。检查保护单未到期、未被取消且股数正确。先处理异常，再考虑新增。止损当天不重开，收盘重新评估，最早下一交易日开盘再进。亏损后不翻倍。</p><p>初始 1R = 实际股数 × D。记录成交及费用，按净损益 ÷ 初始 1R 复盘。每月对照不做主动交易的底仓，检查额外风险是否值得。</p></article>
@@ -178,8 +189,12 @@
 </section>
 <section id="lab" hidden>
 <div class="title"><h1>策略研究</h1><span class="badge">模拟 · 不影响实盘参数</span></div>
+<article class="card v9"><div class="row"><h2>开盘过滤与止盈对照</h2><button id="runV9">运行新版对照</button></div>
+<div id="resultsV9" role="status">同一段行情比较 V8、V9 和四种独立调整。</div>
+<details><summary>实验规则与限制</summary><p>沿用下方 D 组的 30,000 美元、单边 5 个基点、60 日高点代理压力位和风控。V9 只增加开盘核验，待复核按跳过。趋势实验再跳过日线下跌中继和加速下跌。</p>
+<p>其余三组独立使用 V9 信号。分批在 +2R 卖出三分之一，向下取整。收紧在 +2R 后用入场时 2 ATR 跟踪。阶梯在 +2R、+3R 时分别保护 +0.5R、+1.5R，均不放宽原止损，故会被原跟踪线覆盖。两种日内顺序分别计算，不合计笔数。结果不自动修改实盘。</p></details></article>
 <article class="card" id="bench"><div class="row"><h2>底仓与主动仓对照</h2><button id="benchRun">运行四组回测</button></div>
-<p>A 仅 SOXX 和 GLD 底仓　·　B 加 SOXL　·　C 再加空间分级及连亏暂停　·　D 再加敞口与回撤限制</p>
+<p>A 仅 SOXX 和 GLD 底仓　·　B 加 SOXL　·　C 再加空间分级及连亏暂停　·　D 再加敞口与回撤限制（V8）</p>
 <div id="benchOut" role="status">使用最近一次完整日线。每组执行两种日内价格顺序。</div>
 <details><summary>回测假设与局限</summary><p>统一初始 30,000 美元，前 60 日预热，首日按上月信号建底仓，之后每月调仓。开盘执行，单边成本 5 个基点，跳空穿越止损按开盘价。末日按收盘估值。仅价格收益，忽略税、分红、额外滑点与盘外成交。每笔净 R 为已平主动交易净损益除以各笔初始风险后的均值。</p>
 <p>C、D 用此前 60 个交易日 SOXL 最高价代替人工压力位，低于 1R 跳过，1R 至不足 1.5R 减半。连亏两笔暂停下一完整交易日。假设人工复盘、保护核验与事件审核均及时完成。两种日内顺序只测敏感度，不能还原真实成交，也不构成收益的上下界。下方自选参数仅影响独立实验。</p></details></article>
@@ -209,5 +224,5 @@
 <a href="./legacy.html#journal">旧版档案 ↗</a>　<a href="./legacy.html#data">旧版备份 ↗</a></div></section>
 <section id="brokerCheck" hidden><div class="title"><h1>OpenD 核对</h1></div><div class="card"><h2>导入只读快照</h2><p>只读导入要求本机 OpenD 已登录，运行仓库内 scripts/account.py 生成快照。仅核对净值和三只持仓，可用现金须另填。</p>
 <label>读取本地 OpenD 快照<input type="file" id="broker" accept=".json"></label><p id="balances"></p>
-</div></section><footer><span>GNOT　/　V8.0　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
+</div></section><footer><span>GNOT　/　V9.0　·　不连接券商，不自动下单</span><a href="https://blackrimmedlol-code.github.io/gnot-capital-ledger/#overview" target="_blank" rel="noopener">投资总台账 ↗</a></footer>
 </main><script type="module" src="./duo-ui.js"></script></body></html>

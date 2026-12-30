@@ -1,3 +1,13 @@
+# GNOT V9.0 · 开盘复核与交易归因
+
+[今日](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#workspace) · [记录](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#journal) · [策略研究](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#lab)
+
+- V8 组合风控保留。新增 SOXL 时，不论 SOXX 持仓多少，须在原核价时间填写 SOXX 正式开盘价。设信号日为 T。开盘价低于 T 日最低价则拦截，达到 T 日最低价但低于 T−1 日最低价则待复核。若价格核对属实则当日跳过，不接受盘中反弹价或自由豁免。开盘达到收复线仍需完整审核。V9 保存独立版本，V7、V8 按旧算法回放，保护单沿用 V8 格式。用 V9 或更高版本恢复 V9 备份。
+- 睡前按最新已完成收盘估算，三档均含自填黄金冲击，SOXL 单日损失按三倍近似且最多为其全部市值。自选情景的美元预算只用于测算保留股数，未设置、仓位未核对或余额过期不提供可留数量。个人预算单独存在当前浏览器，提醒不代表委托必然成交。
+- 做 T 卖出需明确选择对应原因。下一次独立买入若标记为做 T 买回，按先卖先配和实际数量分摊费用，超额买回单列。剩余部分按下一次开仓价估值并结束本轮，无下一次开仓则按可用的最新后续收盘价估值。比较不计融资利息和分红。MFE、MAE 只采样已录成交、高点和记录间完整日线，不能还原日内极值。
+- SOXX 日线采用最近最多 150 日 EMA 与最近 60 日左右各两根确认的高低点。4 小时为独立常规时段观察。广度按 iShares 最近一周内的股票名单与 150 日对齐价格测算，覆盖低于 80% 不显示，20 日等权变化为可用股票价格收益的算术平均。无历史成分回填，也不据此推断机构持仓。辅助数据失败不会改变开仓规则。
+- 新版回测按 V8 D 组与 V9 对照，待复核跳过。趋势过滤、分批、收紧和阶梯分别独立叠加于 V9，不进入审核。固定 1R 跟踪距离在 +2R 已保护至 +1R，阶梯实验为冗余对照。各路径独立统计。所有数据均为研究模拟，不执行委托。
+
 # GNOT V8.0 · 组合风控
 
 [今日](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#workspace) · [四组回测](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#lab) · [备份](https://blackrimmedlol-code.github.io/gnot-soxl-trading/#backup)

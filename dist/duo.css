@@ -340,3 +340,14 @@ input[type=checkbox]{margin:0 6px 0 0;vertical-align:middle;width:17px;height:17
 #benchOut tr:last-child td{font-weight:700;color:#204e93}
 #proof label,#trade label{min-width:0}
 @media(max-width:670px){#proof .proofFields{grid-template-columns:1fr}#tierLine{gap:5px}#tierDetail{font-size:12px}#more summary{padding:9px 0}#sizeBadge{white-space:normal}#why{overflow-wrap:anywhere}}
+
+/* V9 decision support stays separate from live approval. */
+.v9{min-width:0;overflow-wrap:anywhere}
+.v9 .scores b{font-size:clamp(15px,3.8vw,20px)}
+.v9 .scores>div{min-width:0;padding:12px}
+.v9 .scroll{max-width:100%}
+.v9 summary .badge{display:inline-block}
+#nightState[data-state=BLOCKED],#openCheck[data-state=BLOCKED]{color:#9d2c21;background:#ffebe7}
+#nightState[data-state=REVIEW],#openCheck[data-state=REVIEW]{color:#805610;background:#fff4d9}
+#nightState[data-state=PASS]{color:#08604d;background:#e3f6ee}
+@media(max-width:670px){.v9 .row{flex-wrap:wrap}.v9 .scores>div{padding:9px}.v9 summary{line-height:2}}

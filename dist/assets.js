@@ -1,4 +1,5 @@
 // ASSETS governs new SOXL exposure only. Journal entries are facts, not permissions.
+import {openingCheck} from './decisions.js';
 import {planSize,coverage} from './portfolio.js';
 import {leverSize,positive,signal} from './duo.js';
 import {marketClock,nextTradingDay} from './market.js';
@@ -10,7 +11,7 @@ const pass=text=>check('PASS',text), review=text=>check('REVIEW',text), block=te
 const money=n=>'$'+n.toFixed(2);
 // Replay of V7 tickets keeps their original three limits and low-space exception.
 export function assess(x,now=Date.now()){
-  const v8=x.version===8;
+  const v8=[8,9].includes(x.version);
   const c=marketClock(now),last=latestCloseDay(now),next=last&&nextTradingDay(last);
   const {price,atr,cash,equity,resistance,setup,shape}=x;
   let size=null;
@@ -35,8 +36,11 @@ export function assess(x,now=Date.now()){
   else if(!info.startsWith('形态符合'))entry=block(info);
   else if(c.day!==next||c.minute<570)entry=review('等美东 '+next+' 09:30 核价');
   else if(!c.regular||c.minute!==570)entry=block('已过开盘，等待新信号');
+  else if(x.version===9&&openingCheck(x.semiPrice,shape).state!=='PASS')entry=openingCheck(x.semiPrice,shape);
+  else if(x.version===9&&(!Number.isSafeInteger(x.semiQty)||x.semiQty<0||!Number.isFinite(x.chip)||Math.abs(x.chip-x.semiQty*x.semiPrice)>1e-6))
+    entry=review('核对 SOXX 开盘价与持仓市值');
   else if(!x.quote)entry=review('核实本次开盘报价及日线来源');
-  else entry=pass('SOXX 收复前低并站上 EMA200');
+  else entry=pass(x.version===9?'SOXX 日线合格，开盘守住收复线':'SOXX 收复前低并站上 EMA200');
   const room=size&&positive(resistance)&&resistance>price?(resistance-price)/size.gap:null;
   const tight=room!==null&&room<1.5-1e-9;
   const target=v8&&size?.space===0?block('至压力不足 1R，禁止开仓'):
@@ -56,7 +60,7 @@ export function auditFill(plan,e){
   if(!plan||plan.state!=='PASS')return ['缺少事前审核'];
   const {input:x,at,qty}=plan;
   if(!x?.shape||!Number.isFinite(at)||!Number.isSafeInteger(qty))return ['审核快照无效'];
-  if(plan.version===8&&x.version!==8)return ['审核版本不符'];
+  if(([8,9].includes(plan.version)||[8,9].includes(x.version))&&x.version!==plan.version)return ['审核版本不符'];
   const original=assess(x,at);
   if(original.state!=='PASS'||original.qty!==qty)return ['审核快照不符'];
   const ts=Date.parse(e.at),clock=marketClock(ts);
@@ -65,9 +69,9 @@ export function auditFill(plan,e){
   if(e.atr!==x.atr)issues.push('ATR 与冻结值不符');
   if(e.qty>qty)issues.push('超出计划股数');
   if(e.qty*e.price+e.fee>x.cash+1e-8)issues.push('现金不足');
-  if(e.qty*e.price+e.fee>x.equity*(x.version===8&&x.level===1?.1:.2)+1e-8)issues.push('超额仓位');
+  if(e.qty*e.price+e.fee>x.equity*([8,9].includes(x.version)&&x.level===1?.1:.2)+1e-8)issues.push('超额仓位');
   try{
-    if(x.version===8){
+    if([8,9].includes(x.version)){
       const s=planSize({...x,price:e.price,atr:e.atr,fee:.0005});
       if(e.qty>s.qty||s.space===.5&&e.qty*e.price+e.fee>x.equity*(x.level===1?.05:.1)+1e-8)issues.push('成交超出组合或缩量上限');
       if(s.space===0||s.space===.5&&!x.reason?.trim())issues.push('实际盈利空间不合格');
@@ -91,9 +95,10 @@ export function rounds(rows){
   for(const e of rows){
     if(e.book!==3)continue;
     if(e.side==='buy'&&!e.extra){
-      round={at:e.at,version:e.audit?.version,legacy:![7,8].includes(e.audit?.version),plan:e.audit?.plan,flags:new Set(),verified:0,required:0};
+      round={at:e.at,version:e.audit?.version,legacy:![7,8,9].includes(e.audit?.version),plan:e.audit?.plan,flags:new Set(),verified:0,required:0};
       out.push(round);
       if(!round.legacy){
+        if(round.version===9&&round.plan?.input?.version!==9)round.flags.add('缺少 V9 事前审核');
         if(round.version===8&&round.plan?.input?.version!==8)round.flags.add('缺少 V8 事前审核');
         for(const reason of auditFill(round.plan,e))round.flags.add(reason);
         for(const reason of e.audit.issues||[])round.flags.add(reason);

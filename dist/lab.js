@@ -23,6 +23,14 @@ export function sim(data,start,end,o={}){
  const {SOXX:S,GLD:G,SOXL:L}=data
  const {fee=.0005,weight=.5,gold=.3,active=true,rate=0,mult=2.5,cap=.2,risk=.02,mode='pull',freq='month',bars,step=1}=o
  let cash=o.seed||30000,s=0,g=0,l=0,top=0,gap=0,cost=0,added=false,source='',exit=-100
+ let entry=0,initial=0,taken=false,proceeds=0,trail=0;
+ // Research variants keep original share risk, including after a partial exit.
+ const protect=()=>{
+   const level=(top-entry)/gap;
+   const tightened=o.exitRule==='tight'&&level>=2-1e-9;
+   const floor=o.exitRule==='steps'&&level>=2-1e-9?entry+(level>=3-1e-9?1.5:.5)*gap:0;
+   return Math.max(floor,top-(tightened?trail:gap));
+ };
  const path=[cash],trades=[],days={}
  for(let i=start;i<=end;i++){
   const x=S[i],y=G[i],z=L[i],p=S[i-1],q=G[i-1],prev=L[i-1]
@@ -64,20 +72,31 @@ export function sim(data,start,end,o={}){
     const scale=o.scale&&!strong?.5:1
     l=gap>0&&gap<op?Math.floor(Math.min(nav*risk*scale/gap,Math.min(cash,nav*cap*scale)/(op*(1+fee)))):0
     if(o.size)l=o.size({i,price:op,atr:prev.atr,equity:cash+s*x.op+g*y.op,cash,chip:s*x.op,fee})
+    entry=op;initial=l;taken=false;proceeds=0;trail=Math.ceil(prev.atr*200-1e-8)/100;
     cost=l*op*(1+fee);cash-=cost;top=op;added=false;source=mode==='break'||mode==='both'&&!pull?'突破':'回踩'
    }
    if(!l)continue
-   let fill=op<=top-gap?op:null
-   // O-L-H-C can touch the previous stop before the high, or the raised stop on the way back to C.
-   if(fill===null){
-    top=Math.max(top,op)
-    if(o.lowFirst&&lo<=top-gap)fill=top-gap
-    else{
-     top=Math.max(top,h)
-     if((o.lowFirst?cl:lo)<=top-gap)fill=top-gap
+   const touch=(price,opening=false)=>{
+    const stop=protect();
+    if(price<=stop)return opening?price:stop;
+    top=Math.max(price,top);
+    if(o.exitRule==='partial'&&!taken&&price>=entry+2*gap){
+      const n=Math.floor(initial/3);
+      proceeds=n*(opening?price:entry+2*gap)*(1-fee);
+      cash+=proceeds;l-=n;taken=true;
     }
+    return null;
+   };
+   let fill=touch(op,true);
+   for(const price of (o.lowFirst?[lo,h,cl]:[h,lo,cl])){
+     if(fill!==null)break;
+     fill=touch(price);
    }
-   if(fill!==null){const out=l*fill*(1-fee);cash+=out;trades.push({source,pnl:out-cost,r:(out-cost)/(l*gap),date:x.day});l=0;exit=i;break}
+   if(fill!==null){
+     const out=l*fill*(1-fee),pnl=out+proceeds-cost;
+     cash+=out;trades.push({source,pnl,r:pnl/((o.add?l:initial)*gap),date:x.day});
+     l=0;exit=i;break
+   }
   }
   if(cash<-.001)throw Error('现金校验失败')
   days[x.day]=cash+s*x.close+g*y.close+l*z.close;path.push(days[x.day]);o.onClose?.(i,days[x.day],trades)
